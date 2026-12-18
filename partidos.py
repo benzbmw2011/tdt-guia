@@ -124,14 +124,28 @@ def calendario(slug, dias):
     return salida
 
 
+DIRECTO = re.compile(r"\b(live|direct|en vivo|en directo)\b", re.I)
+TOLERANCIA_DIRECTO_H = 30
+
+
+def en_directo_cerca(ini, inicio_partido, titulo):
+    """Programa marcado «LIVE» que la guía coloca a otra hora (algunas guías extranjeras desplazan
+    el día): se acepta hasta 30 h de diferencia y la app muestra su fecha y hora."""
+    return bool(DIRECTO.search(titulo)) and abs(ini - inicio_partido) <= TOLERANCIA_DIRECTO_H * 3600000
+
+
 def canales_de(partido, alias, fuentes):
     a, b = alias[partido["local"]], alias[partido["visitante"]]
-    res, vistos = [], set()
+    mejores = {}
     for canal, pais, progs in fuentes:
         for ini, fin, t in progs:
-            if solapa(ini, fin, partido["inicio_ms"]) and coincide(t, a, b) and canal not in vistos:
-                vistos.add(canal)
-                res.append({"canal": canal, "pais": pais, "inicio_ms": ini, "titulo": t})
+            if not coincide(t, a, b):
+                continue
+            if solapa(ini, fin, partido["inicio_ms"]) or en_directo_cerca(ini, partido["inicio_ms"], t):
+                dist = abs(ini - partido["inicio_ms"])
+                if canal not in mejores or dist < mejores[canal][0]:
+                    mejores[canal] = (dist, {"canal": canal, "pais": pais, "inicio_ms": ini, "titulo": t})
+    res = [v[1] for v in mejores.values()]
     res.sort(key=lambda c: (c["pais"] != "España", c["pais"], c["canal"]))
     return res
 

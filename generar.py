@@ -13,7 +13,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
-HORAS = 48
+HORAS = 72
 BASE = "https://iptv-epg.org/files/epg-{}.xml.gz"
 
 

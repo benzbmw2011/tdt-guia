@@ -61,5 +61,17 @@ class Ventanas(unittest.TestCase):
         self.assertEqual(P.pais_de("Digi Sport 1", {"Digi Sport 1": "DigiSport1.ro"}), "Rumanía")
 
 
+class TestDirectoDesplazado(unittest.TestCase):
+    def test_live_un_dia_despues_se_acepta_y_repeticion_no(self):
+        alias = {"Barcelona": P.alias_de("Barcelona", ["barca"]), "Real Sociedad": P.alias_de("Real Sociedad")}
+        k = 1_000_000_000_000
+        h = 3600000
+        fuentes = [("Digi Sport 1", "Rumanía", [(k + 24 * h, k + 26 * h, "LIVE La Liga: Barcelona-Real Sociedad Etapa 17")]),
+                   ("Digi Sport 2", "Rumanía", [(k + 24 * h, k + 26 * h, "La Liga: Barcelona-Real Sociedad Etapa 17")])]
+        partido = {"local": "Barcelona", "visitante": "Real Sociedad", "inicio_ms": k}
+        r = P.canales_de(partido, alias, fuentes)
+        self.assertEqual([c["canal"] for c in r], ["Digi Sport 1"])
+
+
 if __name__ == "__main__":
     unittest.main()
