@@ -265,6 +265,8 @@ def main():
             if liga.get("solo_favoritos") and not fav:
                 continue
             alias = {n: alias_de(n, cfg["alias"].get(n, ())) for n in (p["local"], p["visitante"])}
+            if not liga.get("tsdb"):
+                p["slug"] = liga["slug"]
             if p["id"] in marcados:
                 p["prox"] = True
             p.update({"liga": liga["nombre"], "fav": fav, "canales": canales_de(p, alias, fuentes),
