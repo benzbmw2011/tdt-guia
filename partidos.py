@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera partidos.json: partidos destacados de hoy y mañana y los canales que los emiten.
+"""Genera partidos.json: partidos de hoy y mañana de los equipos de config.json ("equipos") y los canales que los emiten.
 
 Calendario: API pública de ESPN. Canales: se buscan los DOS equipos en los títulos de las guías
 (guia.json propio + TDTChannels). Uso: python partidos.py [config.json]
@@ -45,6 +45,17 @@ def coincide(titulo, alias_a, alias_b):
 def solapa(ini, fin, inicio_partido):
     """El programa (ms) cubre el inicio del partido: empieza hasta PRE_MIN antes o POST_MIN después."""
     return ini <= inicio_partido + POST_MIN * 60000 and fin >= inicio_partido + 10 * 60000
+
+
+PREFIJOS = {"fc", "cf", "cd", "ca", "rcd", "sd", "ud", "afc", "sc", "rc", "ssc"}
+
+
+def alias_de(nombre, extra=()):
+    """Formas de escribir un equipo: las del config, su nombre de ESPN y ese nombre sin FC/CD/CA…"""
+    base = normalizar(nombre)
+    palabras = [p for p in base.split() if p not in PREFIJOS]
+    res = {base, " ".join(palabras)} | {normalizar(x) for x in extra}
+    return sorted(a for a in res if len(a) >= 4)
 
 
 def pais_de(nombre):
@@ -134,19 +145,18 @@ def main():
     ahora = int(time.time() * 1000)
     desde, hasta = ventana(ahora, zona)
     dias = [datetime.fromtimestamp(desde / 1000, timezone.utc) + timedelta(days=i) for i in range(4)]
-    alias = {k: [normalizar(x) for x in v] for k, v in cfg["alias"].items()}
-    pares = [(frozenset(d["equipos"]), d["etiqueta"]) for d in cfg["destacados"]]
+    equipos = set(cfg["equipos"])
     fuentes = fuentes_guia()
     partidos = []
     for liga in cfg["ligas"]:
         for p in calendario(liga["slug"], dias):
             if not (desde <= p["inicio_ms"] < hasta):
                 continue
-            etiqueta = next((e for par, e in pares if par == {p["local"], p["visitante"]}), None)
-            if etiqueta is None or p["local"] not in alias or p["visitante"] not in alias:
+            if p["local"] not in equipos and p["visitante"] not in equipos:
                 continue
-            p.update({"liga": liga["nombre"], "etiqueta": etiqueta,
-                      "canales": canales_de(p, alias, fuentes), "habituales": liga.get("habituales", [])})
+            alias = {n: alias_de(n, cfg["alias"].get(n, ())) for n in (p["local"], p["visitante"])}
+            p.update({"liga": liga["nombre"], "canales": canales_de(p, alias, fuentes),
+                      "habituales": liga.get("habituales", [])})
             partidos.append(p)
     partidos.sort(key=lambda p: p["inicio_ms"])
     json.dump({"generado": ahora, "partidos": partidos},

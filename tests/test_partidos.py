@@ -30,6 +30,17 @@ class Coincidencias(unittest.TestCase):
         self.assertFalse(P.coincide("Barcelonés - Real Madrid", BAR, MAD))
 
 
+class Alias(unittest.TestCase):
+    def test_quita_prefijos_y_usa_extra(self):
+        a = P.alias_de("RCD Espanyol", ["Espanyol de Barcelona"])
+        self.assertIn("espanyol", a)
+        self.assertIn("espanyol de barcelona", a)
+
+    def test_rival_cualquiera_coincide(self):
+        self.assertTrue(P.coincide("LALIGA: Real Madrid - CA Osasuna", MAD, P.alias_de("Osasuna")))
+        self.assertFalse(P.coincide("LALIGA: Real Madrid - Getafe", MAD, P.alias_de("Osasuna")))
+
+
 class Ventanas(unittest.TestCase):
     def test_solapa(self):
         k = 1_000_000_000_000

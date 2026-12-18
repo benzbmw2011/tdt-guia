@@ -1,18 +1,55 @@
 {
   "ligas": [
-    {"slug": "esp.1", "nombre": "LaLiga",
-     "habituales": [{"canal": "M+ LaLiga", "pais": "España"}, {"canal": "DAZN LaLiga", "pais": "España"}]},
-    {"slug": "esp.copa_del_rey", "nombre": "Copa del Rey", "habituales": []},
-    {"slug": "esp.super_cup", "nombre": "Supercopa de España", "habituales": []},
-    {"slug": "uefa.champions", "nombre": "Champions League",
-     "habituales": [{"canal": "M+ Liga de Campeones", "pais": "España"}]}
-  ],
-  "destacados": [
-    {"equipos": ["Barcelona", "Real Madrid"], "etiqueta": "El Clásico"}
+    {
+      "slug": "esp.1",
+      "nombre": "LaLiga",
+      "habituales": [
+        {
+          "canal": "M+ LaLiga",
+          "pais": "España"
+        },
+        {
+          "canal": "DAZN LaLiga",
+          "pais": "España"
+        }
+      ]
+    },
+    {
+      "slug": "esp.copa_del_rey",
+      "nombre": "Copa del Rey",
+      "habituales": []
+    },
+    {
+      "slug": "esp.super_cup",
+      "nombre": "Supercopa de España",
+      "habituales": []
+    },
+    {
+      "slug": "uefa.champions",
+      "nombre": "Champions League",
+      "habituales": [
+        {
+          "canal": "M+ Liga de Campeones",
+          "pais": "España"
+        }
+      ]
+    }
   ],
   "alias": {
-    "Barcelona": ["barcelona", "barca", "fc barcelona", "barcellona", "fcb"],
-    "Real Madrid": ["real madrid", "r madrid"],
-    "Real Sociedad": ["real sociedad"]
-  }
+    "Barcelona": [
+      "barcelona",
+      "barca",
+      "fc barcelona",
+      "barcellona",
+      "fcb"
+    ],
+    "Real Madrid": [
+      "real madrid",
+      "r madrid"
+    ]
+  },
+  "equipos": [
+    "Barcelona",
+    "Real Madrid"
+  ]
 }
