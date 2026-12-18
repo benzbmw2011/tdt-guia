@@ -124,6 +124,29 @@ def calendario(slug, dias):
     return salida
 
 
+TSDB = "https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d={}&l={}"
+
+
+def calendario_tsdb(liga_id, dias):
+    """Igual que calendario() pero con TheSportsDB (para ligas que ESPN no actualiza, como la rumana)."""
+    salida, vistos = [], set()
+    for d in dias:
+        try:
+            data = descargar(TSDB.format(d.strftime("%Y-%m-%d"), liga_id))
+        except Exception as e:
+            print(liga_id, d, "TheSportsDB:", e, file=sys.stderr)
+            continue
+        for ev in data.get("events") or []:
+            if ev["idEvent"] in vistos or not ev.get("strTime") or not ev.get("dateEvent"):
+                continue
+            vistos.add(ev["idEvent"])
+            ini = int(datetime.fromisoformat(ev["dateEvent"] + "T" + ev["strTime"][:8] + "+00:00")
+                      .timestamp() * 1000)
+            salida.append({"id": "tsdb" + ev["idEvent"], "local": ev.get("strHomeTeam", ""),
+                           "visitante": ev.get("strAwayTeam", ""), "inicio_ms": ini})
+    return salida
+
+
 DIRECTO = re.compile(r"\b(live|direct|en vivo|en directo)\b", re.I)
 TOLERANCIA_DIRECTO_H = 30
 
@@ -171,7 +194,8 @@ def main():
     fuentes = fuentes_guia()
     partidos = []
     for liga in cfg["ligas"]:
-        for p in calendario(liga["slug"], dias):
+        origen = calendario_tsdb(liga["tsdb"], dias) if liga.get("tsdb") else calendario(liga["slug"], dias)
+        for p in origen:
             if not (desde <= p["inicio_ms"] < hasta):
                 continue
             fav = p["local"] in favoritos or p["visitante"] in favoritos

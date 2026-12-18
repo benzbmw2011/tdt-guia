@@ -37,7 +37,8 @@
     {
       "slug": "rou.1",
       "nombre": "Liga 1 Rumanía",
-      "habituales": []
+      "habituales": [],
+      "tsdb": "4691"
     },
     {
       "slug": "esp.copa_del_rey",
@@ -74,6 +75,49 @@
     "Real Madrid": [
       "real madrid",
       "r madrid"
+    ],
+    "Sepsi OSK": [
+      "sepsi"
+    ],
+    "Csíkszereda Miercurea Ciuc": [
+      "csikszereda"
+    ],
+    "Universitatea Craiova": [
+      "craiova",
+      "u craiova"
+    ],
+    "Universitatea Cluj": [
+      "u cluj"
+    ],
+    "CFR Cluj": [
+      "cfr cluj"
+    ],
+    "Argeș Pitești": [
+      "arges"
+    ],
+    "Farul Constanța": [
+      "farul"
+    ],
+    "Dinamo București": [
+      "dinamo"
+    ],
+    "Rapid București": [
+      "rapid"
+    ],
+    "Petrolul Ploiești": [
+      "petrolul"
+    ],
+    "Corvinul Hunedoara": [
+      "corvinul"
+    ],
+    "Oțelul Galați": [
+      "otelul"
+    ],
+    "UTA Arad": [
+      "uta arad"
+    ],
+    "Botoșani": [
+      "botosani"
     ]
   },
   "favoritos": [
