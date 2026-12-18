@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Genera partidos.json: partidos destacados de hoy y mañana y los canales que los emiten.
+
+Calendario: API pública de ESPN. Canales: se buscan los DOS equipos en los títulos de las guías
+(guia.json propio + TDTChannels). Uso: python partidos.py [config.json]
+"""
+import json
+import re
+import sys
+import time
+import unicodedata
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/{}/scoreboard?dates={}"
+TDT_EPG = "https://www.tdtchannels.com/epg/TV.json"
+TDT_LISTA = "https://www.tdtchannels.com/lists/tv.json"
+
+# Repeticiones, resúmenes y otras categorías o equipos que no son el partido en directo.
+EXCLUIDAS = re.compile(
+    r"\b(resumen|resumenes|resum|replay|repeticion|highlights|melhores|reportaje|documental|"
+    r"femenino|femenina|feminin|women|womens|frauen|kobiet|liga f|juvenil|cadete|infantil|"
+    r"castilla|atletic|athletic club b|sub \d+|u ?\d\d)\b")
+PRE_MIN, POST_MIN = 60, 40
+
+
+def normalizar(s):
+    s = unicodedata.normalize("NFD", s.lower())
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", s)).strip()
+
+
+def contiene(titulo_norm, alias):
+    return any(re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(a), titulo_norm) for a in alias)
+
+
+def coincide(titulo, alias_a, alias_b):
+    """true si el título nombra a los dos equipos y no es una repetición ni otra categoría."""
+    t = normalizar(titulo)
+    if EXCLUIDAS.search(t):
+        return False
+    return contiene(t, alias_a) and contiene(t, alias_b)
+
+
+def solapa(ini, fin, inicio_partido):
+    """El programa (ms) cubre el inicio del partido: empieza hasta PRE_MIN antes o POST_MIN después."""
+    return ini <= inicio_partido + POST_MIN * 60000 and fin >= inicio_partido + 10 * 60000
+
+
+def pais_de(nombre):
+    m = re.search(r"\(([^)]+)\)$", nombre)
+    return m.group(1) if m else "España"
+
+
+def descargar(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "tdt-guia"})
+    return json.load(urllib.request.urlopen(req, timeout=60))
+
+
+def fuentes_guia():
+    """[(canal, pais, [(inicio_ms, fin_ms, titulo)])] de guia.json y de TDTChannels."""
+    salida = []
+    try:
+        g = json.load(open("guia.json", encoding="utf-8"))["canales"]
+        for nombre, progs in g.items():
+            salida.append((nombre, pais_de(nombre), [tuple(p) for p in progs]))
+    except Exception as e:
+        print("guia.json:", e, file=sys.stderr)
+    try:
+        epg, lista = descargar(TDT_EPG), descargar(TDT_LISTA)
+        nombres = {}
+        for amb in lista["countries"]:
+            for a in amb["ambits"]:
+                for c in a["channels"]:
+                    if c.get("epg_id"):
+                        nombres[c["epg_id"]] = c["name"]
+        for ch in epg:
+            nombre = nombres.get(ch["name"])
+            if nombre:
+                salida.append((nombre, "España",
+                               [(e["hi"] * 1000, e["hf"] * 1000, e["t"]) for e in ch["events"]]))
+    except Exception as e:
+        print("TDTChannels:", e, file=sys.stderr)
+    return salida
+
+
+def calendario(slug, dias):
+    """Partidos de ESPN de la liga en las fechas UTC dadas: [{'id','local','visitante','inicio_ms'}]."""
+    salida, vistos = [], set()
+    for d in dias:
+        try:
+            data = descargar(ESPN.format(slug, d.strftime("%Y%m%d")))
+        except Exception as e:
+            print(slug, d, "ESPN:", e, file=sys.stderr)
+            continue
+        for ev in data.get("events", []):
+            if ev["id"] in vistos:
+                continue
+            vistos.add(ev["id"])
+            comp = ev["competitions"][0]["competitors"]
+            eq = {c["homeAway"]: c["team"]["displayName"] for c in comp}
+            ini = int(datetime.fromisoformat(ev["date"].replace("Z", "+00:00")).timestamp() * 1000)
+            salida.append({"id": ev["id"], "local": eq.get("home", ""), "visitante": eq.get("away", ""),
+                           "inicio_ms": ini})
+    return salida
+
+
+def canales_de(partido, alias, fuentes):
+    a, b = alias[partido["local"]], alias[partido["visitante"]]
+    res, vistos = [], set()
+    for canal, pais, progs in fuentes:
+        for ini, fin, t in progs:
+            if solapa(ini, fin, partido["inicio_ms"]) and coincide(t, a, b) and canal not in vistos:
+                vistos.add(canal)
+                res.append({"canal": canal, "pais": pais, "inicio_ms": ini, "titulo": t})
+    res.sort(key=lambda c: (c["pais"] != "España", c["pais"], c["canal"]))
+    return res
+
+
+def ventana(ahora_ms, zona):
+    """[desde, hasta) en ms: desde hace 2 h hasta el final de mañana (hora de España)."""
+    ahora = datetime.fromtimestamp(ahora_ms / 1000, zona)
+    fin = (ahora + timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return ahora_ms - 2 * 3600000, int(fin.timestamp() * 1000)
+
+
+def main():
+    cfg = json.load(open(sys.argv[1] if len(sys.argv) > 1 else "config.json", encoding="utf-8"))
+    try:
+        from zoneinfo import ZoneInfo
+        zona = ZoneInfo("Europe/Madrid")
+    except Exception:
+        zona = timezone(timedelta(hours=1))
+    ahora = int(time.time() * 1000)
+    desde, hasta = ventana(ahora, zona)
+    dias = [datetime.fromtimestamp(desde / 1000, timezone.utc) + timedelta(days=i) for i in range(4)]
+    alias = {k: [normalizar(x) for x in v] for k, v in cfg["alias"].items()}
+    pares = [(frozenset(d["equipos"]), d["etiqueta"]) for d in cfg["destacados"]]
+    fuentes = fuentes_guia()
+    partidos = []
+    for liga in cfg["ligas"]:
+        for p in calendario(liga["slug"], dias):
+            if not (desde <= p["inicio_ms"] < hasta):
+                continue
+            etiqueta = next((e for par, e in pares if par == {p["local"], p["visitante"]}), None)
+            if etiqueta is None or p["local"] not in alias or p["visitante"] not in alias:
+                continue
+            p.update({"liga": liga["nombre"], "etiqueta": etiqueta,
+                      "canales": canales_de(p, alias, fuentes), "habituales": liga.get("habituales", [])})
+            partidos.append(p)
+    partidos.sort(key=lambda p: p["inicio_ms"])
+    json.dump({"generado": ahora, "partidos": partidos},
+              open("partidos.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print(len(partidos), "partidos;", sum(len(p["canales"]) for p in partidos), "canales", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,53 @@
+import os
+import sys
+import unittest
+from datetime import timezone, timedelta, datetime
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import partidos as P
+
+BAR = ["barcelona", "barca", "fc barcelona"]
+MAD = ["real madrid", "r madrid"]
+
+
+class Coincidencias(unittest.TestCase):
+    def test_dos_equipos_si(self):
+        self.assertTrue(P.coincide("LALIGA EA SPORTS: FC Barcelona - Real Madrid", BAR, MAD))
+        self.assertTrue(P.coincide("Real Madrid x Barça", BAR, MAD))
+
+    def test_un_solo_equipo_no(self):
+        self.assertFalse(P.coincide("LALIGA: Real Madrid - CA Osasuna", BAR, MAD))
+
+    def test_resumenes_y_repeticiones_no(self):
+        self.assertFalse(P.coincide("Resúmenes LALIGA: FC Barcelona - Real Madrid", BAR, MAD))
+        self.assertFalse(P.coincide("Replay: Barcelona vs Real Madrid", BAR, MAD))
+
+    def test_filiales_y_femenino_no(self):
+        self.assertFalse(P.coincide("Barcelona Atlètic - Real Madrid", BAR, MAD))
+        self.assertFalse(P.coincide("Liga F: Real Madrid - Barcelona", BAR, MAD))
+
+    def test_acentos_y_palabra_entera(self):
+        self.assertFalse(P.coincide("Barcelonés - Real Madrid", BAR, MAD))
+
+
+class Ventanas(unittest.TestCase):
+    def test_solapa(self):
+        k = 1_000_000_000_000
+        self.assertTrue(P.solapa(k - 30 * 60000, k + 120 * 60000, k))   # previa que cubre el inicio
+        self.assertFalse(P.solapa(k - 300 * 60000, k - 200 * 60000, k))  # acabó mucho antes
+        self.assertFalse(P.solapa(k + 90 * 60000, k + 200 * 60000, k))   # empieza mucho después
+
+    def test_ventana_hasta_fin_de_manana(self):
+        z = timezone(timedelta(hours=1))
+        ahora = int(datetime(2026, 12, 18, 23, 30, tzinfo=z).timestamp() * 1000)
+        desde, hasta = P.ventana(ahora, z)
+        self.assertEqual(hasta, int(datetime(2026, 12, 20, 0, 0, tzinfo=z).timestamp() * 1000))
+        self.assertEqual(desde, ahora - 2 * 3600000)
+
+    def test_pais(self):
+        self.assertEqual(P.pais_de("Eurosport 1 (Francia)"), "Francia")
+        self.assertEqual(P.pais_de("Real Madrid TV"), "España")
+
+
+if __name__ == "__main__":
+    unittest.main()

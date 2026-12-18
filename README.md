@@ -12,6 +12,12 @@ Es pública a propósito para que la app la lea sin claves. No contiene código 
 
 La app descarga `https://raw.githubusercontent.com/benzbmw2011/tdt-guia/main/guia.json`.
 
+## Partidos destacados
+`partidos.py` (con `config.json`) busca en ESPN los partidos de hoy y mañana de las parejas de equipos
+de `destacados` y los canales que los emiten (los dos equipos en el título de la guía, dentro de la hora
+del partido, sin repeticiones). Escribe `partidos.json`. Para añadir partidos: una línea en `destacados`
+y, si hace falta, los alias del equipo. `habituales` son emisoras de cada competición sin guía (Movistar, DAZN).
+
 ## Cobertura
 Hoy tienen guía 78 de 115 canales: 26 desde las guías alojadas de iptv-epg.org y el resto con los
 extractores por web de [iptv-org/epg](https://github.com/iptv-org/epg), que la acción clona y ejecuta
@@ -29,4 +35,5 @@ id aparece en alguna guía de iptv-epg.org, su país en `fuentes.json`.
 
 ## Versiones
 - 1.0 (18/12/2026): primera versión, 26 canales con guía.
+- 1.2 (18/12/2026): `partidos.json` (Barça–Madrid de inicio).
 - 1.1 (18/12/2026): extractores por web de iptv-org/epg en la acción; 78 canales con guía.
