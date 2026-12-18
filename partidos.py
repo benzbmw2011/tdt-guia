@@ -167,17 +167,18 @@ def main():
     ahora = int(time.time() * 1000)
     desde, hasta = ventana(ahora, zona)
     dias = [datetime.fromtimestamp(desde / 1000, timezone.utc) + timedelta(days=i) for i in range(4)]
-    equipos = set(cfg["equipos"])
+    favoritos = set(cfg["favoritos"])
     fuentes = fuentes_guia()
     partidos = []
     for liga in cfg["ligas"]:
         for p in calendario(liga["slug"], dias):
             if not (desde <= p["inicio_ms"] < hasta):
                 continue
-            if p["local"] not in equipos and p["visitante"] not in equipos:
+            fav = p["local"] in favoritos or p["visitante"] in favoritos
+            if liga.get("solo_favoritos") and not fav:
                 continue
             alias = {n: alias_de(n, cfg["alias"].get(n, ())) for n in (p["local"], p["visitante"])}
-            p.update({"liga": liga["nombre"], "canales": canales_de(p, alias, fuentes),
+            p.update({"liga": liga["nombre"], "fav": fav, "canales": canales_de(p, alias, fuentes),
                       "habituales": liga.get("habituales", [])})
             partidos.append(p)
     partidos.sort(key=lambda p: p["inicio_ms"])

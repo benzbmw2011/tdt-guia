@@ -15,14 +15,41 @@
       ]
     },
     {
+      "slug": "eng.1",
+      "nombre": "Premier League",
+      "habituales": [
+        {
+          "canal": "M+ Deportes",
+          "pais": "España"
+        }
+      ]
+    },
+    {
+      "slug": "fra.1",
+      "nombre": "Ligue 1",
+      "habituales": []
+    },
+    {
+      "slug": "ger.1",
+      "nombre": "Bundesliga",
+      "habituales": []
+    },
+    {
+      "slug": "rou.1",
+      "nombre": "Liga 1 Rumanía",
+      "habituales": []
+    },
+    {
       "slug": "esp.copa_del_rey",
       "nombre": "Copa del Rey",
-      "habituales": []
+      "habituales": [],
+      "solo_favoritos": true
     },
     {
       "slug": "esp.super_cup",
       "nombre": "Supercopa de España",
-      "habituales": []
+      "habituales": [],
+      "solo_favoritos": true
     },
     {
       "slug": "uefa.champions",
@@ -32,7 +59,8 @@
           "canal": "M+ Liga de Campeones",
           "pais": "España"
         }
-      ]
+      ],
+      "solo_favoritos": true
     }
   ],
   "alias": {
@@ -48,7 +76,7 @@
       "r madrid"
     ]
   },
-  "equipos": [
+  "favoritos": [
     "Barcelona",
     "Real Madrid"
   ]
