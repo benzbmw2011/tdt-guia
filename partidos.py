@@ -191,6 +191,26 @@ def ventana(ahora_ms, zona):
     return ahora_ms - 2 * 3600000, int(fin.timestamp() * 1000)
 
 
+def equipos_liga(liga, ahora_ms):
+    """Nombres de todos los equipos de la liga (para elegir favoritos aunque no jueguen hoy ni mañana)."""
+    nombres = set()
+    try:
+        if liga.get("tsdb"):
+            ano = datetime.fromtimestamp(ahora_ms / 1000, timezone.utc)
+            ini = ano.year if ano.month >= 7 else ano.year - 1
+            data = descargar("https://www.thesportsdb.com/api/v1/json/123/eventsround.php?id=%s&r=1&s=%d-%d"
+                             % (liga["tsdb"], ini, ini + 1))
+            for ev in data.get("events") or []:
+                nombres.update(n for n in (ev.get("strHomeTeam"), ev.get("strAwayTeam")) if n)
+        else:
+            data = descargar("https://site.api.espn.com/apis/site/v2/sports/soccer/%s/teams?limit=100" % liga["slug"])
+            for t in data["sports"][0]["leagues"][0]["teams"]:
+                nombres.add(t["team"]["displayName"])
+    except Exception as e:
+        print(liga["slug"], "equipos:", e, file=sys.stderr)
+    return nombres
+
+
 def primera_jornada(partidos, desde_ms):
     """Partidos del primer día con partidos desde desde_ms: los que empiezan hasta 24 h después del primero."""
     futuros = sorted((p for p in partidos if p["inicio_ms"] >= desde_ms), key=lambda p: p["inicio_ms"])
@@ -247,7 +267,12 @@ def main():
                       "habituales": liga.get("habituales", [])})
             partidos.append(p)
     partidos.sort(key=lambda p: p["inicio_ms"])
-    json.dump({"generado": ahora, "partidos": partidos},
+    equipos = set()
+    for liga in cfg["ligas"]:
+        if liga["slug"].startswith("uefa.") or "copa" in liga["slug"] or "super" in liga["slug"]:
+            continue  # ya salen en sus ligas
+        equipos |= equipos_liga(liga, ahora)
+    json.dump({"generado": ahora, "equipos": sorted(equipos, key=str.lower), "partidos": partidos},
               open("partidos.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(len(partidos), "partidos;", sum(len(p["canales"]) for p in partidos), "canales", file=sys.stderr)
 
