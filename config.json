@@ -43,8 +43,7 @@
     {
       "slug": "esp.copa_del_rey",
       "nombre": "Copa del Rey",
-      "habituales": [],
-      "solo_favoritos": true
+      "habituales": []
     },
     {
       "slug": "esp.super_cup",
