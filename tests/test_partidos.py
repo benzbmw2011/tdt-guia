@@ -58,6 +58,7 @@ class Ventanas(unittest.TestCase):
     def test_pais(self):
         self.assertEqual(P.pais_de("Eurosport 1 (Francia)"), "Francia")
         self.assertEqual(P.pais_de("Real Madrid TV"), "España")
+        self.assertEqual(P.pais_de("Digi Sport 1", {"Digi Sport 1": "DigiSport1.ro"}), "Rumanía")
 
 
 if __name__ == "__main__":

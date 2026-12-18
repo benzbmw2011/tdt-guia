@@ -58,9 +58,16 @@ def alias_de(nombre, extra=()):
     return sorted(a for a in res if len(a) >= 4)
 
 
-def pais_de(nombre):
+PAIS_POR_DOMINIO = {"ro": "Rumanía"}
+
+
+def pais_de(nombre, ids=None):
+    """País de «Canal (País)»; sin paréntesis, el del dominio de su id de iptv-org (.ro) o España."""
     m = re.search(r"\(([^)]+)\)$", nombre)
-    return m.group(1) if m else "España"
+    if m:
+        return m.group(1)
+    cid = (ids or {}).get(nombre, "")
+    return PAIS_POR_DOMINIO.get(cid.rsplit(".", 1)[-1], "España") if "." in cid else "España"
 
 
 def descargar(url):
@@ -73,8 +80,9 @@ def fuentes_guia():
     salida = []
     try:
         g = json.load(open("guia.json", encoding="utf-8"))["canales"]
+        ids = json.load(open("canales.json", encoding="utf-8"))
         for nombre, progs in g.items():
-            salida.append((nombre, pais_de(nombre), [tuple(p) for p in progs]))
+            salida.append((nombre, pais_de(nombre, ids), [tuple(p) for p in progs]))
     except Exception as e:
         print("guia.json:", e, file=sys.stderr)
     try:
