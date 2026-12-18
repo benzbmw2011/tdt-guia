@@ -67,10 +67,15 @@ class TestDirectoDesplazado(unittest.TestCase):
         k = 1_000_000_000_000
         h = 3600000
         fuentes = [("Digi Sport 1", "Rumanía", [(k + 24 * h, k + 26 * h, "LIVE La Liga: Barcelona-Real Sociedad Etapa 17")]),
-                   ("Digi Sport 2", "Rumanía", [(k + 24 * h, k + 26 * h, "La Liga: Barcelona-Real Sociedad Etapa 17")])]
+                   ("Digi Sport 2", "Rumanía", [(k + 29 * h, k + 31 * h, "La Liga: Barcelona-Real Sociedad Etapa 17")]),
+                   ("Prima Sport 1", "Rumanía", [(k + 24 * h, k + 26 * h, "Barcelona – Real Sociedad")]),
+                   ("Movistar", "España", [(k + 24 * h, k + 26 * h, "Barcelona - Real Sociedad")])]
         partido = {"local": "Barcelona", "visitante": "Real Sociedad", "inicio_ms": k}
         r = P.canales_de(partido, alias, fuentes)
-        self.assertEqual([c["canal"] for c in r], ["Digi Sport 1"])
+        # Rumanía: la guía desplaza un día (se corrige la hora); una repetición a otra hora no vale;
+        # fuera de Rumanía un programa un día después no es el partido.
+        self.assertEqual([c["canal"] for c in r], ["Digi Sport 1", "Prima Sport 1"])
+        self.assertEqual(r[1]["inicio_ms"], k)
 
 
 if __name__ == "__main__":

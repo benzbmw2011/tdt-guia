@@ -157,17 +157,27 @@ def en_directo_cerca(ini, inicio_partido, titulo):
     return bool(DIRECTO.search(titulo)) and abs(ini - inicio_partido) <= TOLERANCIA_DIRECTO_H * 3600000
 
 
+DIA_MS = 24 * 3600000
+
+
 def canales_de(partido, alias, fuentes):
+    """Canales que emiten el partido. La guía rumana pone los programas un día después de su fecha real:
+    en esos canales también se acepta el programa un día antes, y se guarda con su hora corregida."""
     a, b = alias[partido["local"]], alias[partido["visitante"]]
+    ini_p = partido["inicio_ms"]
     mejores = {}
     for canal, pais, progs in fuentes:
+        desfases = (0, DIA_MS) if pais == "Rumanía" else (0,)
         for ini, fin, t in progs:
             if not coincide(t, a, b):
                 continue
-            if solapa(ini, fin, partido["inicio_ms"]) or en_directo_cerca(ini, partido["inicio_ms"], t):
-                dist = abs(ini - partido["inicio_ms"])
-                if canal not in mejores or dist < mejores[canal][0]:
-                    mejores[canal] = (dist, {"canal": canal, "pais": pais, "inicio_ms": ini, "titulo": t})
+            for d in desfases:
+                i, f = ini - d, fin - d
+                if solapa(i, f, ini_p) or (d == 0 and en_directo_cerca(i, ini_p, t)):
+                    dist = abs(i - ini_p)
+                    if canal not in mejores or dist < mejores[canal][0]:
+                        mejores[canal] = (dist, {"canal": canal, "pais": pais, "inicio_ms": i, "titulo": t})
+                    break
     res = [v[1] for v in mejores.values()]
     res.sort(key=lambda c: (c["pais"] != "España", c["pais"], c["canal"]))
     return res
