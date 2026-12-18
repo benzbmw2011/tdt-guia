@@ -191,6 +191,30 @@ def ventana(ahora_ms, zona):
     return ahora_ms - 2 * 3600000, int(fin.timestamp() * 1000)
 
 
+def primera_jornada(partidos, desde_ms):
+    """Partidos del primer día con partidos desde desde_ms: los que empiezan hasta 24 h después del primero."""
+    futuros = sorted((p for p in partidos if p["inicio_ms"] >= desde_ms), key=lambda p: p["inicio_ms"])
+    if not futuros:
+        return []
+    return [p for p in futuros if p["inicio_ms"] < futuros[0]["inicio_ms"] + 24 * 3600000]
+
+
+DIAS_PROXIMO = 21
+
+
+def proximos(liga, hasta_ms, favoritos):
+    """Liga sin partidos en la ventana (pausa de invierno, parón): su próxima jornada, hasta DIAS_PROXIMO días."""
+    for i in range(DIAS_PROXIMO):
+        dia = datetime.fromtimestamp(hasta_ms / 1000, timezone.utc) + timedelta(days=i)
+        origen = calendario_tsdb(liga["tsdb"], [dia]) if liga.get("tsdb") else calendario(liga["slug"], [dia])
+        if liga.get("solo_favoritos"):
+            origen = [p for p in origen if p["local"] in favoritos or p["visitante"] in favoritos]
+        jornada = primera_jornada(origen, hasta_ms)
+        if jornada:
+            return jornada
+    return []
+
+
 def main():
     cfg = json.load(open(sys.argv[1] if len(sys.argv) > 1 else "config.json", encoding="utf-8"))
     try:
@@ -206,13 +230,19 @@ def main():
     partidos = []
     for liga in cfg["ligas"]:
         origen = calendario_tsdb(liga["tsdb"], dias) if liga.get("tsdb") else calendario(liga["slug"], dias)
+        origen = [p for p in origen if desde <= p["inicio_ms"] < hasta]
+        if liga.get("solo_favoritos"):
+            origen = [p for p in origen if p["local"] in favoritos or p["visitante"] in favoritos]
+        prox = False
+        if not origen:
+            origen, prox = proximos(liga, hasta, favoritos), True
         for p in origen:
-            if not (desde <= p["inicio_ms"] < hasta):
-                continue
             fav = p["local"] in favoritos or p["visitante"] in favoritos
             if liga.get("solo_favoritos") and not fav:
                 continue
             alias = {n: alias_de(n, cfg["alias"].get(n, ())) for n in (p["local"], p["visitante"])}
+            if prox:
+                p["prox"] = True
             p.update({"liga": liga["nombre"], "fav": fav, "canales": canales_de(p, alias, fuentes),
                       "habituales": liga.get("habituales", [])})
             partidos.append(p)

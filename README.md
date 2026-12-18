@@ -14,7 +14,7 @@ La app descarga `https://raw.githubusercontent.com/benzbmw2011/tdt-guia/main/gui
 
 ## Partidos destacados
 `partidos.py` (con `config.json`) busca en ESPN los partidos de hoy y mañana de los equipos
-de las ligas de `ligas` (LaLiga, Premier, Ligue 1, Bundesliga y Liga 1 de Rumanía, esta con TheSportsDB porque ESPN no la actualiza; copas de España solo con `favoritos`; Champions y Europa League completas, que se marcan con `"fav": true`) y los canales que los emiten (los dos equipos en el título de la guía, dentro de la hora
+de las ligas de `ligas` (LaLiga, Premier, Ligue 1, Bundesliga y Liga 1 de Rumanía, esta con TheSportsDB porque ESPN no la actualiza; copas de España solo con `favoritos`; Champions y Europa League completas; si una liga no tiene partidos en la ventana (pausa de invierno), se publica su próxima jornada (hasta 21 días) con `"prox": true`, que se marcan con `"fav": true`) y los canales que los emiten (los dos equipos en el título de la guía, dentro de la hora
 del partido, sin repeticiones). Escribe `partidos.json`. Para añadir partidos: un nombre en `equipos`
 y, si hace falta, los alias del equipo. `habituales` son emisoras de cada competición sin guía (Movistar, DAZN).
 

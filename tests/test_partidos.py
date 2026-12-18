@@ -78,5 +78,14 @@ class TestDirectoDesplazado(unittest.TestCase):
         self.assertEqual(r[1]["inicio_ms"], k)
 
 
+class TestProximos(unittest.TestCase):
+    def test_primera_jornada(self):
+        h = 3600000
+        ps = [{"inicio_ms": 100 * h}, {"inicio_ms": 110 * h}, {"inicio_ms": 130 * h}, {"inicio_ms": 10 * h}]
+        r = P.primera_jornada(ps, 50 * h)
+        self.assertEqual([p["inicio_ms"] for p in r], [100 * h, 110 * h])
+        self.assertEqual(P.primera_jornada(ps, 200 * h), [])
+
+
 if __name__ == "__main__":
     unittest.main()
