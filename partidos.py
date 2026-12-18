@@ -244,24 +244,28 @@ def main():
         zona = timezone(timedelta(hours=1))
     ahora = int(time.time() * 1000)
     desde, hasta = ventana(ahora, zona)
-    dias = [datetime.fromtimestamp(desde / 1000, timezone.utc) + timedelta(days=i) for i in range(4)]
+    hasta_ext = hasta + 5 * DIA_MS  # una semana: así cada equipo favorito enseña su próximo partido
+    dias = [datetime.fromtimestamp(desde / 1000, timezone.utc) + timedelta(days=i) for i in range(8)]
     favoritos = set(cfg["favoritos"])
     fuentes = fuentes_guia()
     partidos = []
     for liga in cfg["ligas"]:
         origen = calendario_tsdb(liga["tsdb"], dias) if liga.get("tsdb") else calendario(liga["slug"], dias)
-        origen = [p for p in origen if desde <= p["inicio_ms"] < hasta]
+        origen = [p for p in origen if desde <= p["inicio_ms"] < hasta_ext]
         if liga.get("solo_favoritos"):
             origen = [p for p in origen if p["local"] in favoritos or p["visitante"] in favoritos]
-        prox = False
-        if not origen:
-            origen, prox = proximos(liga, hasta, favoritos), True
+        # Sin partidos hoy ni mañana (pausa de invierno, parón): su próxima jornada, marcada «prox».
+        marcados = set()
+        if not any(p["inicio_ms"] < hasta for p in origen):
+            jornada = primera_jornada(origen, hasta) or proximos(liga, hasta_ext, favoritos)
+            marcados = {p["id"] for p in jornada}
+            origen = origen + [p for p in jornada if p["id"] not in {q["id"] for q in origen}]
         for p in origen:
             fav = p["local"] in favoritos or p["visitante"] in favoritos
             if liga.get("solo_favoritos") and not fav:
                 continue
             alias = {n: alias_de(n, cfg["alias"].get(n, ())) for n in (p["local"], p["visitante"])}
-            if prox:
+            if p["id"] in marcados:
                 p["prox"] = True
             p.update({"liga": liga["nombre"], "fav": fav, "canales": canales_de(p, alias, fuentes),
                       "habituales": liga.get("habituales", [])})
