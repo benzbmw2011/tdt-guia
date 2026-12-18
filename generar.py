@@ -67,6 +67,27 @@ def main():
                         n += 1
                 e.clear()
         print(cc, n, "programas", file=sys.stderr)
+    # Resultado de los extractores por web (grab.xml), si existe: ids exactos de iptv-org.
+    import os
+    if os.path.exists("grab.xml"):
+        n = 0
+        for _, e in ET.iterparse("grab.xml"):
+            if e.tag != "programme":
+                continue
+            cid = e.get("channel", "").split("@")[0]
+            if cid in por_id:
+                try:
+                    ini, fin = hora(e.get("start")), hora(e.get("stop"))
+                except Exception:
+                    e.clear()
+                    continue
+                if fin > ahora and ini < hasta:
+                    t = (e.findtext("title") or "").strip()
+                    for nombre in por_id[cid]:
+                        salida.setdefault(nombre, []).append([ini, fin, t])
+                    n += 1
+            e.clear()
+        print("grab.xml", n, "programas", file=sys.stderr)
     for v in salida.values():
         v.sort()
         # quita duplicados exactos (varios feeds del mismo canal)
