@@ -171,13 +171,14 @@ def canales_de(partido, alias, fuentes):
         for ini, fin, t in progs:
             if not coincide(t, a, b):
                 continue
-            for d in desfases:
-                i, f = ini - d, fin - d
-                if solapa(i, f, ini_p) or (d == 0 and en_directo_cerca(i, ini_p, t)):
-                    dist = abs(i - ini_p)
-                    if canal not in mejores or dist < mejores[canal][0]:
-                        mejores[canal] = (dist, {"canal": canal, "pais": pais, "inicio_ms": i, "titulo": t})
-                    break
+            # primero coincidencia estricta (con y sin desfase de un día); si no, un «LIVE» cercano
+            cand = [(ini - d, fin - d) for d in desfases if solapa(ini - d, fin - d, ini_p)]
+            if not cand and en_directo_cerca(ini, ini_p, t):
+                cand = [(ini, fin)]
+            for i, f in cand[:1]:
+                dist = abs(i - ini_p)
+                if canal not in mejores or dist < mejores[canal][0]:
+                    mejores[canal] = (dist, {"canal": canal, "pais": pais, "inicio_ms": i, "titulo": t})
     res = [v[1] for v in mejores.values()]
     res.sort(key=lambda c: (c["pais"] != "España", c["pais"], c["canal"]))
     return res
