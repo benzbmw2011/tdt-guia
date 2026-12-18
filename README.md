@@ -13,17 +13,20 @@ Es pública a propósito para que la app la lea sin claves. No contiene código 
 La app descarga `https://raw.githubusercontent.com/benzbmw2011/tdt-guia/main/guia.json`.
 
 ## Cobertura
-Hoy tienen guía 26 de 115 canales. Los demás no figuran en las guías alojadas de iptv-epg.org
-(beIN Sports de Catar, Eurosport, Red Bull TV, etc.); para ellos haría falta ejecutar los
-extractores por web de iptv-org/epg.
+Hoy tienen guía 78 de 115 canales: 26 desde las guías alojadas de iptv-epg.org y el resto con los
+extractores por web de [iptv-org/epg](https://github.com/iptv-org/epg), que la acción clona y ejecuta
+en el servidor de GitHub (`preparar.py` crea `channels.xml`, un sitio por canal). Algunas webs fallan
+a ratos (404, 429, SSL), así que el número puede variar entre ejecuciones. Unos 26 canales no tienen
+ningún sitio con guía en iptv-org (Alkass SHOOF, algunos beIN Xtra, ESPN 5/6…).
 
 ## Prompt de contexto
 Repositorio público con la guía de programación de ~115 canales de deporte internacionales de la
 app Android TDT Directo (repositorio privado aparte). `generar.py` (Python estándar, sin
 dependencias) construye `guia.json` desde las guías por país de iptv-epg.org usando la tabla
 `canales.json` (nombre en la app → id iptv-org) y `fuentes.json` (id → países). Estado: funciona para
-26 canales; pendiente ampliar cobertura. Para añadir un canal: una línea en `canales.json` y, si su
+78 canales de 115. `preparar.py` + iptv-org/epg (en la acción) completan lo que no está en iptv-epg.org. Para añadir un canal: una línea en `canales.json` y, si su
 id aparece en alguna guía de iptv-epg.org, su país en `fuentes.json`.
 
 ## Versiones
 - 1.0 (18/12/2026): primera versión, 26 canales con guía.
+- 1.1 (18/12/2026): extractores por web de iptv-org/epg en la acción; 78 canales con guía.
