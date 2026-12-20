@@ -15,7 +15,12 @@ La app descarga `https://raw.githubusercontent.com/benzbmw2011/tdt-guia/main/gui
 ## Partidos destacados
 `partidos.py` (con `config.json`) busca en ESPN los partidos de hoy y mañana de los equipos
 de las ligas de `ligas` (LaLiga, Premier, Ligue 1, Bundesliga y Liga 1 de Rumanía, esta con TheSportsDB porque ESPN no la actualiza; copas de España solo con `favoritos`; Champions y Europa League completas; si una liga no tiene partidos en la ventana (pausa de invierno), se publica su próxima jornada (hasta 21 días) con `"prox": true`, que se marcan con `"fav": true`) y los canales que los emiten (los dos equipos en el título de la guía, dentro de la hora
-del partido, sin repeticiones). Escribe `partidos.json`. Para añadir partidos: un nombre en `equipos`
+del partido, sin repeticiones). Escribe `partidos.json`. Además de esas, desde la 1.3 están Serie A, Conference League y, solo para hoy y mañana (`"corta": true`),
+Portugal, Países Bajos, Bélgica, Turquía, Segunda, Arabia Saudí, MLS, México, Brasil, Argentina, las copas
+nacionales, Libertadores, Sudamericana, Nations League y Mundiales. La próxima jornada de las ligas grandes
+se busca hasta 60 días (la Champions para de diciembre a enero).
+
+Para añadir partidos: un nombre en `equipos`
 y, si hace falta, los alias del equipo. `habituales` son emisoras de cada competición sin guía (Movistar, DAZN).
 
 ## Cobertura
@@ -24,6 +29,9 @@ extractores por web de [iptv-org/epg](https://github.com/iptv-org/epg), que la a
 en el servidor de GitHub (`preparar.py` crea `channels.xml`, un sitio por canal). Algunas webs fallan
 a ratos (404, 429, SSL), así que el número puede variar entre ejecuciones. Unos 26 canales no tienen
 ningún sitio con guía en iptv-org (Alkass SHOOF, algunos beIN Xtra, ESPN 5/6…).
+
+Si iptv-epg.org llama a un canal de otra forma, va en `alias.json`. Para el resto, `preparar.py` pide
+hasta tres webs por canal y `generar.py` se queda con la primera que dé programas.
 
 ## Prompt de contexto
 Repositorio público con la guía de programación de ~115 canales de deporte internacionales de la
@@ -34,6 +42,7 @@ dependencias) construye `guia.json` desde las guías por país de iptv-epg.org u
 id aparece en alguna guía de iptv-epg.org, su país en `fuentes.json`.
 
 ## Versiones
+- 1.3 (20/12/2026): más ligas y copas, Champions y Europa League visibles en el parón, y guía recuperada con otros identificadores y webs de reserva.
 - 1.0 (18/12/2026): primera versión, 26 canales con guía.
 - 1.2 (18/12/2026): `partidos.json` (todos los partidos de Barça y Madrid de inicio).
 - 1.1 (18/12/2026): extractores por web de iptv-org/epg en la acción; 78 canales con guía.

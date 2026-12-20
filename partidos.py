@@ -12,7 +12,7 @@ import unicodedata
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/{}/scoreboard?dates={}"
+ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/{}/scoreboard?dates={}&limit=500"
 TDT_EPG = "https://www.tdtchannels.com/epg/TV.json"
 TDT_LISTA = "https://www.tdtchannels.com/lists/tv.json"
 
@@ -106,11 +106,12 @@ def fuentes_guia():
 def calendario(slug, dias):
     """Partidos de ESPN de la liga en las fechas UTC dadas: [{'id','local','visitante','inicio_ms'}]."""
     salida, vistos = [], set()
-    for d in dias:
+    # ESPN admite un día o un mes entero (un rango de fechas da 400): una petición por mes.
+    for mes in sorted({d.strftime("%Y%m") for d in dias}):
         try:
-            data = descargar(ESPN.format(slug, d.strftime("%Y%m%d")))
+            data = descargar(ESPN.format(slug, mes))
         except Exception as e:
-            print(slug, d, "ESPN:", e, file=sys.stderr)
+            print(slug, mes, "ESPN:", e, file=sys.stderr)
             continue
         for ev in data.get("events", []):
             if ev["id"] in vistos:
@@ -219,17 +220,23 @@ def primera_jornada(partidos, desde_ms):
     return [p for p in futuros if p["inicio_ms"] < futuros[0]["inicio_ms"] + 24 * 3600000]
 
 
-DIAS_PROXIMO = 21
+DIAS_PROXIMO = 60  # la Champions para del 10 de diciembre al 19 de enero
+DIAS_PROXIMO_TSDB = 21  # TheSportsDB va día a día: menos, para no pasarse de peticiones
 
 
 def proximos(liga, hasta_ms, favoritos):
     """Liga sin partidos en la ventana (pausa de invierno, parón): su próxima jornada, hasta DIAS_PROXIMO días."""
-    for i in range(DIAS_PROXIMO):
-        dia = datetime.fromtimestamp(hasta_ms / 1000, timezone.utc) + timedelta(days=i)
-        origen = calendario_tsdb(liga["tsdb"], [dia]) if liga.get("tsdb") else calendario(liga["slug"], [dia])
+    inicio = datetime.fromtimestamp(hasta_ms / 1000, timezone.utc)
+    if liga.get("tsdb"):
+        tandas = [[inicio + timedelta(days=i)] for i in range(DIAS_PROXIMO_TSDB)]
+    else:
+        tandas = [[inicio + timedelta(days=i) for i in range(DIAS_PROXIMO)]]
+    limite = hasta_ms + DIAS_PROXIMO * DIA_MS
+    for dias in tandas:
+        origen = calendario_tsdb(liga["tsdb"], dias) if liga.get("tsdb") else calendario(liga["slug"], dias)
         if liga.get("solo_favoritos"):
             origen = [p for p in origen if p["local"] in favoritos or p["visitante"] in favoritos]
-        jornada = primera_jornada(origen, hasta_ms)
+        jornada = primera_jornada([p for p in origen if p["inicio_ms"] < limite], hasta_ms)
         if jornada:
             return jornada
     return []
@@ -245,18 +252,20 @@ def main():
     ahora = int(time.time() * 1000)
     desde, hasta = ventana(ahora, zona)
     hasta_ext = hasta + 5 * DIA_MS  # una semana: así cada equipo favorito enseña su próximo partido
-    dias = [datetime.fromtimestamp(desde / 1000, timezone.utc) + timedelta(days=i) for i in range(8)]
+    dias = [datetime.fromtimestamp(desde / 1000, timezone.utc) + timedelta(days=i) for i in range(-1, 8)]
     favoritos = set(cfg["favoritos"])
     fuentes = fuentes_guia()
     partidos = []
     for liga in cfg["ligas"]:
         origen = calendario_tsdb(liga["tsdb"], dias) if liga.get("tsdb") else calendario(liga["slug"], dias)
-        origen = [p for p in origen if desde <= p["inicio_ms"] < hasta_ext]
+        # Ligas secundarias ("corta"): solo hoy y mañana, para que la lista no se haga eterna.
+        fin_liga = hasta if liga.get("corta") else hasta_ext
+        origen = [p for p in origen if desde <= p["inicio_ms"] < fin_liga]
         if liga.get("solo_favoritos"):
             origen = [p for p in origen if p["local"] in favoritos or p["visitante"] in favoritos]
         # Sin partidos hoy ni mañana (pausa de invierno, parón): su próxima jornada, marcada «prox».
         marcados = set()
-        if not any(p["inicio_ms"] < hasta for p in origen):
+        if not liga.get("corta") and not any(p["inicio_ms"] < hasta for p in origen):
             jornada = primera_jornada(origen, hasta) or proximos(liga, hasta_ext, favoritos)
             marcados = {p["id"] for p in jornada}
             origen = origen + [p for p in jornada if p["id"] not in {q["id"] for q in origen}]
@@ -275,8 +284,8 @@ def main():
     partidos.sort(key=lambda p: p["inicio_ms"])
     equipos = set()
     for liga in cfg["ligas"]:
-        if liga["slug"].startswith("uefa.") or "copa" in liga["slug"] or "super" in liga["slug"]:
-            continue  # ya salen en sus ligas
+        if liga.get("corta") or not (liga.get("tsdb") or re.search(r"\.[12]$", liga["slug"])):
+            continue  # copas y torneos: sus equipos ya salen en las ligas
         equipos |= equipos_liga(liga, ahora)
     json.dump({"generado": ahora, "equipos": sorted(equipos, key=str.lower), "partidos": partidos},
               open("partidos.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

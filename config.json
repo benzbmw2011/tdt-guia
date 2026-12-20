@@ -65,6 +65,148 @@
       "slug": "uefa.europa",
       "nombre": "Europa League",
       "habituales": []
+    },
+    {
+      "slug": "ita.1",
+      "nombre": "Serie A",
+      "habituales": []
+    },
+    {
+      "slug": "uefa.europa.conf",
+      "nombre": "Conference League",
+      "habituales": []
+    },
+    {
+      "slug": "por.1",
+      "nombre": "Liga Portugal",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "ned.1",
+      "nombre": "Eredivisie",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "bel.1",
+      "nombre": "Liga de Bélgica",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "tur.1",
+      "nombre": "Superliga de Turquía",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "esp.2",
+      "nombre": "Segunda División",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "eng.fa",
+      "nombre": "FA Cup",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "eng.league_cup",
+      "nombre": "Carabao Cup",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "ita.coppa_italia",
+      "nombre": "Coppa Italia",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "ita.super_cup",
+      "nombre": "Supercopa de Italia",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "ger.dfb_pokal",
+      "nombre": "Copa de Alemania",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "fra.coupe_de_france",
+      "nombre": "Copa de Francia",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "ksa.1",
+      "nombre": "Liga de Arabia Saudí",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "usa.1",
+      "nombre": "MLS",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "mex.1",
+      "nombre": "Liga MX",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "bra.1",
+      "nombre": "Brasileirão",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "arg.1",
+      "nombre": "Liga Argentina",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "conmebol.libertadores",
+      "nombre": "Copa Libertadores",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "conmebol.sudamericana",
+      "nombre": "Copa Sudamericana",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "uefa.super_cup",
+      "nombre": "Supercopa de Europa",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "uefa.nations",
+      "nombre": "Nations League",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "fifa.cwc",
+      "nombre": "Mundial de Clubes",
+      "habituales": [],
+      "corta": true
+    },
+    {
+      "slug": "fifa.world",
+      "nombre": "Mundial",
+      "habituales": [],
+      "corta": true
     }
   ],
   "alias": {

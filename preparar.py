@@ -12,10 +12,14 @@ PREFERIDOS = ["beinsports.com", "bein.com", "tvtv.us", "gatotv.com", "programme-
               "i.mjh.nz"]
 
 
+WEBS = 3
+
+
 def main():
     tabla = json.load(open("canales.json", encoding="utf-8"))
     fuentes = json.load(open("fuentes.json", encoding="utf-8"))
-    pend = sorted({i for i in tabla.values() if i not in fuentes})
+    alias = json.load(open("alias.json", encoding="utf-8"))
+    pend = sorted({i for i in tabla.values() if i not in fuentes and i not in alias})
     req = urllib.request.Request("https://iptv-org.github.io/api/guides.json",
                                  headers={"User-Agent": "tdt-guia"})
     guias = json.load(urllib.request.urlopen(req, timeout=120))
@@ -30,13 +34,18 @@ def main():
             sin.append(cid)
             continue
         c.sort(key=lambda g: PREFERIDOS.index(g["site"]) if g["site"] in PREFERIDOS else 99)
-        g = c[0]
-        filas.append('  <channel site=%s site_id=%s lang=%s xmltv_id=%s>%s</channel>' % (
-            quoteattr(g["site"]), quoteattr(g["site_id"]), quoteattr(g.get("lang") or "en"),
-            quoteattr(cid), cid))
+        sitios = []
+        for g in c:
+            if g["site"] not in [x["site"] for x in sitios]:
+                sitios.append(g)
+        # "@1", "@2"…: generar.py se queda con la primera web que haya dado programas.
+        for orden, g in enumerate(sitios[:WEBS], 1):
+            filas.append('  <channel site=%s site_id=%s lang=%s xmltv_id=%s>%s</channel>' % (
+                quoteattr(g["site"]), quoteattr(g["site_id"]), quoteattr(g.get("lang") or "en"),
+                quoteattr("%s@%d" % (cid, orden)), cid))
     open("channels.xml", "w", encoding="utf-8").write(
         '<?xml version="1.0" encoding="UTF-8"?>\n<channels>\n' + "\n".join(filas) + "\n</channels>\n")
-    print(len(filas), "canales para extraer;", len(sin), "sin sitio:", sin)
+    print(len(filas), "extracciones;", len(sin), "sin sitio:", sin)
 
 
 if __name__ == "__main__":

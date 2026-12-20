@@ -27,6 +27,11 @@ def descargar(cc):
     return urllib.request.urlopen(req, timeout=300)
 
 
+def elegir(por_orden):
+    """De las webs que han dado guía para un canal, la primera por orden de preferencia."""
+    return list(por_orden[min(por_orden)]) if por_orden else []
+
+
 def main():
     tabla = json.load(open("canales.json", encoding="utf-8"))
     por_id = {}
@@ -34,13 +39,22 @@ def main():
         por_id.setdefault(cid, []).append(nombre)
     # fuentes.json: id de iptv-org -> países cuya guía alojada lo contiene.
     fuentes = json.load(open("fuentes.json", encoding="utf-8"))
-    paises = sorted({cc for cid in por_id for cc in fuentes.get(cid, [])})
+    # alias.json: id propio -> [país, id en la guía] cuando iptv-epg.org lo llama de otra forma.
+    alias = json.load(open("alias.json", encoding="utf-8"))
+    buscar = {}  # país -> {id en la guía: id propio}
+    for cid in por_id:
+        for cc in fuentes.get(cid, []):
+            buscar.setdefault(cc, {})[cid] = cid
+        if cid in alias:
+            cc, otro = alias[cid]
+            buscar.setdefault(cc, {})[otro] = cid
+    paises = sorted(buscar)
     ahora = int(time.time() * 1000)
     hasta = ahora + HORAS * 3600 * 1000
     salida = {}
     for cc in paises:
         # Los ids de la guía pueden llevar "@feed" detrás ("ESPN.us@East").
-        quiero = {i for i in por_id if cc in fuentes.get(i, [])}
+        quiero = buscar[cc]
         try:
             r = descargar(cc)
         except Exception as e:  # país sin guía: se salta
@@ -62,7 +76,7 @@ def main():
                         continue
                     if fin > ahora and ini < hasta:
                         t = e.findtext("title") or ""
-                        for nombre in por_id[cid]:
+                        for nombre in por_id[quiero[cid]]:
                             salida.setdefault(nombre, []).append([ini, fin, t.strip()])
                         n += 1
                 e.clear()
@@ -70,11 +84,11 @@ def main():
     # Resultado de los extractores por web (grab.xml), si existe: ids exactos de iptv-org.
     import os
     if os.path.exists("grab.xml"):
-        n = 0
+        webs = {}  # id propio -> {orden de la web: [(ini, fin, título)]}
         for _, e in ET.iterparse("grab.xml"):
             if e.tag != "programme":
                 continue
-            cid = e.get("channel", "").split("@")[0]
+            cid, _, orden = e.get("channel", "").partition("@")
             if cid in por_id:
                 try:
                     ini, fin = hora(e.get("start")), hora(e.get("stop"))
@@ -83,10 +97,14 @@ def main():
                     continue
                 if fin > ahora and ini < hasta:
                     t = (e.findtext("title") or "").strip()
-                    for nombre in por_id[cid]:
-                        salida.setdefault(nombre, []).append([ini, fin, t])
-                    n += 1
+                    webs.setdefault(cid, {}).setdefault(orden, []).append([ini, fin, t])
             e.clear()
+        n = 0
+        for cid, por_orden in webs.items():
+            progs = elegir(por_orden)
+            n += len(progs)
+            for nombre in por_id[cid]:
+                salida.setdefault(nombre, []).extend(progs)
         print("grab.xml", n, "programas", file=sys.stderr)
     for v in salida.values():
         v.sort()
