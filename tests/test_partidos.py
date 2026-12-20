@@ -22,6 +22,15 @@ class Coincidencias(unittest.TestCase):
         self.assertFalse(P.coincide("Resúmenes LALIGA: FC Barcelona - Real Madrid", BAR, MAD))
         self.assertFalse(P.coincide("Replay: Barcelona vs Real Madrid", BAR, MAD))
 
+    def test_united_abreviado(self):
+        united = P.alias_de("Manchester United")
+        self.assertTrue(P.coincide("Premier League: Arsenal - Manchester Utd", ["arsenal"], united))
+
+    def test_otro_deporte_no(self):
+        val = ["valencia"]
+        self.assertFalse(P.coincide("Euroliga de baloncesto: Real Madrid - Valencia Basket", MAD, val))
+        self.assertTrue(P.coincide("LALIGA EA SPORTS: Valencia CF - Real Madrid", MAD, val))
+
     def test_filiales_y_femenino_no(self):
         self.assertFalse(P.coincide("Barcelona Atlètic - Real Madrid", BAR, MAD))
         self.assertFalse(P.coincide("Liga F: Real Madrid - Barcelona", BAR, MAD))

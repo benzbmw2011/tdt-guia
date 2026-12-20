@@ -19,6 +19,7 @@ TDT_LISTA = "https://www.tdtchannels.com/lists/tv.json"
 # Repeticiones, resúmenes y otras categorías o equipos que no son el partido en directo.
 EXCLUIDAS = re.compile(
     r"\b(resumen|resumenes|resum|replay|repeticion|highlights|melhores|reportaje|documental|"
+    r"basket|baloncesto|euroliga|euroleague|liga endesa|nba|balonmano|futsal|futbol sala|padel|"
     r"femenino|femenina|feminin|women|womens|frauen|kobiet|liga f|juvenil|cadete|infantil|"
     r"castilla|atletic|athletic club b|sub \d+|u ?\d\d)\b")
 PRE_MIN, POST_MIN = 60, 40
@@ -55,6 +56,7 @@ def alias_de(nombre, extra=()):
     base = normalizar(nombre)
     palabras = [p for p in base.split() if p not in PREFIJOS]
     res = {base, " ".join(palabras)} | {normalizar(x) for x in extra}
+    res |= {a.replace("united", "utd") for a in res if "united" in a}  # «Manchester Utd»
     return sorted(a for a in res if len(a) >= 4)
 
 

@@ -42,6 +42,7 @@ dependencias) construye `guia.json` desde las guías por país de iptv-epg.org u
 id aparece en alguna guía de iptv-epg.org, su país en `fuentes.json`.
 
 ## Versiones
+- 1.4 (20/12/2026): guía de DAZN y Movistar Plus+ (iptv-epg.org, España), que entra en el cruce con los partidos.
 - 1.3 (20/12/2026): más ligas y copas, Champions y Europa League visibles en el parón, y guía recuperada con otros identificadores y webs de reserva.
 - 1.0 (18/12/2026): primera versión, 26 canales con guía.
 - 1.2 (18/12/2026): `partidos.json` (todos los partidos de Barça y Madrid de inicio).
