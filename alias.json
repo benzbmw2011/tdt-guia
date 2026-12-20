@@ -54,5 +54,33 @@
  "RallyTV.us": [
   "gb",
   "RallyTV.uk"
+ ],
+ "AlkassEight.qa": [
+  "share:BEIN1",
+  "Alkass_8_EN.bein"
+ ],
+ "beINSportsEnglish1.qa": [
+  "share:BEIN1",
+  "beIN_SPORTS1_ENGLISH_Digital_Mono_EN.bein"
+ ],
+ "ClaroSports.mx": [
+  "uy",
+  "CLAROSPORTS.uy"
+ ],
+ "EurovisionSport.uk": [
+  "share:RAKUTEN1",
+  "UK:.Eurovision.Sport.be"
+ ],
+ "FoxSportsNews.au": [
+  "au",
+  "NSW-SydneyFoxSportsNews.au"
+ ],
+ "PickleballNow.in": [
+  "share:IN1",
+  "Pickleball.Now.in"
+ ],
+ "SkyRacing1.au": [
+  "au",
+  "SKYRacing1.au"
  ]
 }

@@ -105,6 +105,42 @@ def fuentes_guia():
     return salida
 
 
+def extras(local_img, visitante_img, estadio, sin_hora):
+    """Campos opcionales de un partido; los que no se saben no se escriben."""
+    res = {}
+    for clave, url in (("escudo_local", local_img), ("escudo_visitante", visitante_img)):
+        if isinstance(url, str) and url.startswith("https://"):
+            res[clave] = url
+    if estadio and estadio.strip():
+        res["estadio"] = estadio.strip()
+    if sin_hora:
+        res["sin_hora"] = True
+    return res
+
+
+def partido_espn(ev):
+    """Un evento del marcador de ESPN convertido en partido."""
+    competicion = ev["competitions"][0]
+    eq = {c["homeAway"]: c["team"] for c in competicion["competitors"]}
+    local, visitante = eq.get("home", {}), eq.get("away", {})
+    ini = int(datetime.fromisoformat(ev["date"].replace("Z", "+00:00")).timestamp() * 1000)
+    estadio = ((competicion.get("venue") or {}).get("fullName")
+               or (ev.get("venue") or {}).get("displayName"))
+    sin_hora = competicion.get("timeValid", ev.get("timeValid")) is False
+    return {"id": ev["id"], "local": local.get("displayName", ""), "visitante": visitante.get("displayName", ""),
+            "inicio_ms": ini, **extras(local.get("logo"), visitante.get("logo"), estadio, sin_hora)}
+
+
+def partido_tsdb(ev):
+    """Un evento de TheSportsDB convertido en partido."""
+    ini = int(datetime.fromisoformat(ev["dateEvent"] + "T" + ev["strTime"][:8] + "+00:00").timestamp() * 1000)
+    # TheSportsDB pone 00:00:00 o el estado «TBD» cuando aún no hay hora.
+    sin_hora = ev["strTime"].startswith("00:00") or ev.get("strStatus") in ("TBD", "Time to be defined")
+    return {"id": "tsdb" + ev["idEvent"], "local": ev.get("strHomeTeam", ""), "visitante": ev.get("strAwayTeam", ""),
+            "inicio_ms": ini, **extras(ev.get("strHomeTeamBadge"), ev.get("strAwayTeamBadge"),
+                                       ev.get("strVenue"), sin_hora)}
+
+
 def calendario(slug, dias):
     """Partidos de ESPN de la liga en las fechas UTC dadas: [{'id','local','visitante','inicio_ms'}]."""
     salida, vistos = [], set()
@@ -119,11 +155,7 @@ def calendario(slug, dias):
             if ev["id"] in vistos:
                 continue
             vistos.add(ev["id"])
-            comp = ev["competitions"][0]["competitors"]
-            eq = {c["homeAway"]: c["team"]["displayName"] for c in comp}
-            ini = int(datetime.fromisoformat(ev["date"].replace("Z", "+00:00")).timestamp() * 1000)
-            salida.append({"id": ev["id"], "local": eq.get("home", ""), "visitante": eq.get("away", ""),
-                           "inicio_ms": ini})
+            salida.append(partido_espn(ev))
     return salida
 
 
@@ -143,10 +175,7 @@ def calendario_tsdb(liga_id, dias):
             if ev["idEvent"] in vistos or not ev.get("strTime") or not ev.get("dateEvent"):
                 continue
             vistos.add(ev["idEvent"])
-            ini = int(datetime.fromisoformat(ev["dateEvent"] + "T" + ev["strTime"][:8] + "+00:00")
-                      .timestamp() * 1000)
-            salida.append({"id": "tsdb" + ev["idEvent"], "local": ev.get("strHomeTeam", ""),
-                           "visitante": ev.get("strAwayTeam", ""), "inicio_ms": ini})
+            salida.append(partido_tsdb(ev))
     return salida
 
 

@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 
 HORAS = 72
 BASE = "https://iptv-epg.org/files/epg-{}.xml.gz"
+# En alias.json, «share:XX» en vez de país toma la guía XX de epgshare01.
+BASE_SHARE = "https://epgshare01.online/epgshare01/epg_ripper_{}.xml.gz"
 
 
 def hora(s):
@@ -22,8 +24,12 @@ def hora(s):
     return int(datetime.strptime(s.replace(" ", ""), "%Y%m%d%H%M%S%z").timestamp() * 1000)
 
 
+def url_guia(cc):
+    return BASE_SHARE.format(cc[6:]) if cc.startswith("share:") else BASE.format(cc)
+
+
 def descargar(cc):
-    req = urllib.request.Request(BASE.format(cc), headers={"User-Agent": "tdt-guia"})
+    req = urllib.request.Request(url_guia(cc), headers={"User-Agent": "tdt-guia"})
     return urllib.request.urlopen(req, timeout=300)
 
 
@@ -61,25 +67,28 @@ def main():
             print(cc, "sin guía:", e, file=sys.stderr)
             continue
         n = 0
-        with gzip.GzipFile(fileobj=r) as f:
-            for _, e in ET.iterparse(f):
-                if e.tag != "programme":
-                    if e.tag == "channel":
-                        e.clear()
-                    continue
-                cid = e.get("channel", "").split("@")[0]
-                if cid in quiero:
-                    try:
-                        ini, fin = hora(e.get("start")), hora(e.get("stop"))
-                    except Exception:
-                        e.clear()
+        try:
+            with gzip.GzipFile(fileobj=r) as f:
+                for _, e in ET.iterparse(f):
+                    if e.tag != "programme":
+                        if e.tag == "channel":
+                            e.clear()
                         continue
-                    if fin > ahora and ini < hasta:
-                        t = e.findtext("title") or ""
-                        for nombre in por_id[quiero[cid]]:
-                            salida.setdefault(nombre, []).append([ini, fin, t.strip()])
-                        n += 1
-                e.clear()
+                    cid = e.get("channel", "").split("@")[0]
+                    if cid in quiero:
+                        try:
+                            ini, fin = hora(e.get("start")), hora(e.get("stop"))
+                        except Exception:
+                            e.clear()
+                            continue
+                        if fin > ahora and ini < hasta:
+                            t = e.findtext("title") or ""
+                            for nombre in por_id[quiero[cid]]:
+                                salida.setdefault(nombre, []).append([ini, fin, t.strip()])
+                            n += 1
+                    e.clear()
+        except Exception as e:  # guía cortada o mal formada: se queda con lo leído
+            print(cc, "incompleta:", e, file=sys.stderr)
         print(cc, n, "programas", file=sys.stderr)
     # Resultado de los extractores por web (grab.xml), si existe: ids exactos de iptv-org.
     import os
