@@ -82,5 +82,33 @@
  "SkyRacing1.au": [
   "au",
   "SKYRacing1.au"
+ ],
+ "beINSportsXtra3.qa": [
+  "share:BEIN1",
+  "logos-_beINSPORTSXTRA3_EN.bein"
+ ],
+ "beINSportsXtra4.qa": [
+  "share:BEIN1",
+  "beIN_SPORTS_XTRA_04_bein.com_EN.bein"
+ ],
+ "beINSportsXtra5.qa": [
+  "share:BEIN1",
+  "beIN_SPORTS_XTRA_05_bein.com_EN.bein"
+ ],
+ "beINSportsXtra6.qa": [
+  "share:BEIN1",
+  "beIN_SPORTS_XTRA_06_bein.com_EN.bein"
+ ],
+ "beINSportsXtra7.qa": [
+  "share:BEIN1",
+  "beIN_SPORTS_XTRA_07_bein.com_EN.bein"
+ ],
+ "beINSportsXtra8.qa": [
+  "share:BEIN1",
+  "beIN_SPORTS_XTRA_08_Bein.com_EN.bein"
+ ],
+ "beINSportsXtra9.qa": [
+  "share:BEIN1",
+  "beIN_SPORTS_XTRA_Digital_09_Bein.com_EN.bein"
  ]
 }

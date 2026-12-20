@@ -50,6 +50,7 @@ canales de 164 con guía; `partidos.json` con canales, escudos, estadio y aviso 
 id aparece en alguna guía de iptv-epg.org, su país en `fuentes.json`.
 
 ## Versiones
+- 1.6 (20/12/2026): guía (texto genérico de la emisora) para beIN Sports Xtra 3 a 9.
 - 1.5 (20/12/2026): guía para Alkass Eight, beIN Sports English 1, Claro Sports, Eurovision Sport, Fox Sports News, Pickleball Now y Sky Racing 1; escudos, estadio y `sin_hora` en `partidos.json`.
 - 1.4 (20/12/2026): guía de DAZN y Movistar Plus+ (iptv-epg.org, España), que entra en el cruce con los partidos.
 - 1.3 (20/12/2026): más ligas y copas, Champions y Europa League visibles en el parón, y guía recuperada con otros identificadores y webs de reserva.
