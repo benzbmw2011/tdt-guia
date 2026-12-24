@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
-from cotejo import elegir, webs_desfasadas
+from cotejo import corregir, elegir, webs_desfasadas
 
 HORAS = 72
 BASE = "https://iptv-epg.org/files/epg-{}.xml.gz"
@@ -133,8 +133,10 @@ def main():
         if c:
             canales[cid] = c
     desfasadas = webs_desfasadas(canales.values())
-    print("webs con la hora o el día cambiados:", sorted(desfasadas), file=sys.stderr)
-    elegidas = {cid: elegir(c, desfasadas) for cid, c in canales.items()}
+    print("webs con la hora o el día cambiados:",
+          {w: "%+d h" % (d / 3600000) if d else "sin arreglo" for w, d in desfasadas.items()}, file=sys.stderr)
+    sin_arreglo = {w for w, d in desfasadas.items() if not d}
+    elegidas = {cid: elegir(corregir(c, desfasadas), sin_arreglo) for cid, c in canales.items()}
     salida, calidad = {}, {}
     for nombre, cid in tabla.items():
         e = elegidas.get(cid)

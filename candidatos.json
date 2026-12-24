@@ -100,7 +100,6 @@
  "GOL.es": [["share:ES1", "GOL.PLAY.es"]],
  "LaLigaSmartbankTV.es": [["dobleM", "LaLiga TV Hypermotion HD"], ["share:ES1", "LaLiga.TV.Hypermotion.es"]],
  "LaLigaSmartbankTV2.es": [["dobleM", "LaLiga TV Hypermotion 2"], ["share:ES1", "LaLiga.TV.Hypermotion.2.es"]],
- "beINSports1.qa": [["share:BEIN1", "beIN_SPORTS1_DIGITAL_Mono_EN.bein"], ["share:BEIN1", "beIN_SPORTS1_DIGITAL_Mono_AR.bein"]],
  "propio:beIN Sports (EE. UU.)": [["us", "beINSports.us"]],
  "propio:beIN Sports en Español (EE. UU.)": [["us", "beINSportsEnEspanol.us"]],
  "propio:beIN Sports 3 (EE. UU.)": [["us", "beINSPORTS3.us"]],
@@ -234,8 +233,6 @@
  "propio:beIN Sports 1 (Francia)": [["fr", "beINSPORTS1.fr"], ["share:FR1", "beIN.SPORTS.1.fr"]],
  "propio:beIN Sports 2 (Francia)": [["fr", "beINSPORTS2.fr"], ["share:FR1", "beIN.SPORTS.2.fr"]],
  "propio:beIN Sports 4 (Turquía)": [["tr", "beINSPORTS4.tr"]],
- "beINSports2.qa": [["share:BEIN1", "beIN_SPORTS2_DIGITAL_Mono_AR.bein"]],
- "beINSports3.qa": [["share:BEIN1", "beIN_SPORTS3_DIGITAL_Mono_AR.bein"]],
  "propio:Sky Sport Max (Italia)": [["it", "SkySportMax.it"], ["share:IT1", "Sky.Sport.Max.it"]],
  "propio:Sky Sport MotoGP (Italia)": [["it", "SkySportMotoGP.it"], ["share:IT1", "Sky.Sport.MotoGP.it"]],
  "propio:Sky Sport Tennis (Italia)": [["it", "SkySportTennis.it"], ["share:IT1", "Sky.Sport.Tennis.it"]],
@@ -250,9 +247,7 @@
  "propio:ACC Network (EE. UU.)": [["us", "ACCNetwork.us"]],
  "propio:TVR Sport": [["share:RO1", "TVR.Sport.HD.ro"], ["share:RO2", "TVR.Sport.(HD).ro"], ["ro", "TVRSport.ro"]],
  "beINSports4.qa": [["share:BEIN1", "beIN_SPORTS4_DIGITAL_Mono_AR.bein"]],
- "beINSports5.qa": [["share:BEIN1", "beIN_SPORTS5_DIGITAL_Mono_AR.bein"]],
  "beINSports6.qa": [["share:BEIN1", "beIN_SPORTS6_DIGITAL_Mono-d-1_AR.bein"]],
  "beINSports7.qa": [["share:BEIN1", "beIN_SPORTS7_DIGITAL_Mono_AR.bein"]],
- "beINSports8.qa": [["share:BEIN1", "logos-_beINSPORTS8_AR.bein"]],
- "beINSports.qa": [["share:BEIN1", "bein_SPORTS_FTA_DIGITAL_Mono_EN.bein"]]
+ "beINSports8.qa": [["share:BEIN1", "logos-_beINSPORTS8_AR.bein"]]
 }

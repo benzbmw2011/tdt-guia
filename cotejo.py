@@ -71,10 +71,10 @@ def acuerdo(a, b):
 
 
 def corrida(a, b):
-    """¿Es «b» la misma programación que «a» pero con la hora o el día cambiados?"""
+    """Lo que hay que mover «b» (ms) para que diga lo mismo que «a»; 0 si no va corrida."""
     if acuerdo(a, b):
-        return False
-    return any((parecido(a, b, d) or 0) >= COINCIDE for d in CORRIDOS)
+        return 0
+    return next((d for d in CORRIDOS if (parecido(a, b, d) or 0) >= COINCIDE), 0)
 
 
 def apoyos(candidatos):
@@ -83,7 +83,9 @@ def apoyos(candidatos):
 
 
 def webs_desfasadas(canales):
-    """Webs que, en la mayoría de los canales donde otras dos coinciden, van a otra hora o día."""
+    """{web: ms} de las que van a otra hora o día en la mayoría de los canales donde otras dos
+    coinciden. Los ms son lo que hay que moverlas para arreglarlas, o 0 si no se puede: solo se
+    corrigen horas (husos mal puestos) y cuando el error es el mismo en todos sus canales."""
     mal, total = {}, {}
     for candidatos in canales:
         ap = apoyos(candidatos)
@@ -92,9 +94,17 @@ def webs_desfasadas(canales):
             continue
         for (web, progs), s in zip(candidatos, ap):
             total[web] = total.get(web, 0) + 1
-            if not s and corrida(buena[1], progs):
-                mal[web] = mal.get(web, 0) + 1
-    return {w for w, n in mal.items() if n >= 3 and n * 2 > total[w]}
+            d = 0 if s else corrida(buena[1], progs)
+            if d:
+                mal.setdefault(web, []).append(d)
+    return {w: d[0] if len(set(d)) == 1 and abs(d[0]) < DIA else 0
+            for w, d in mal.items() if len(d) >= 3 and len(d) * 2 > total[w]}
+
+
+def corregir(candidatos, desfasadas):
+    """Las mismas candidatas, con las de hora mal puesta ya movidas a la suya."""
+    return [(w, [[p[0] + d, p[1] + d, p[2]] for p in progs] if d else progs)
+            for w, progs in candidatos for d in (desfasadas.get(w, 0),)]
 
 
 def elegir(candidatos, desfasadas=()):

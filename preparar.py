@@ -20,10 +20,10 @@ def main():
     fuentes = json.load(open("fuentes.json", encoding="utf-8"))
     alias = json.load(open("alias.json", encoding="utf-8"))
     cotejo = json.load(open("candidatos.json", encoding="utf-8"))
-    # Los que ya tienen dos guías que comparar no necesitan extractor; con una, el extractor
-    # sirve de testigo.
-    pend = sorted({i for i in tabla.values()
-                   if len(fuentes.get(i, [])) + (i in alias) + len(cotejo.get(i, [])) < 2})
+    # Los que ya tienen dos webs que comparar no necesitan extractor; con una, sirve de testigo.
+    def webs(i):
+        return set(fuentes.get(i, [])) | set(alias.get(i, [])[:1]) | {w for w, _ in cotejo.get(i, [])}
+    pend = sorted({i for i in tabla.values() if len(webs(i)) < 2})
     req = urllib.request.Request("https://iptv-org.github.io/api/guides.json",
                                  headers={"User-Agent": "tdt-guia"})
     guias = json.load(urllib.request.urlopen(req, timeout=120))

@@ -3,7 +3,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from cotejo import DIA, corrida, elegir, webs_desfasadas
+from cotejo import DIA, corregir, corrida, elegir, webs_desfasadas
 
 H = 3600 * 1000
 
@@ -24,7 +24,7 @@ class Cotejo(unittest.TestCase):
         self.assertEqual(("b", "coincide"), (e[0], e[2]))
 
     def test_descarta_la_que_va_una_hora_corrida(self):
-        self.assertTrue(corrida(parrilla(), parrilla(H)))
+        self.assertEqual(-H, corrida(parrilla(), parrilla(H)))
         e = elegir([("a", parrilla(H)), ("b", parrilla()), ("c", parrilla())])
         self.assertEqual("b", e[0])
 
@@ -41,9 +41,17 @@ class Cotejo(unittest.TestCase):
         largo = dict(n=80)
         canales = [[("a", parrilla(prefijo="C%d" % i, **largo)), ("b", parrilla(prefijo="C%d" % i, **largo)),
                     ("tarde", parrilla(DIA, "C%d" % i, **largo))] for i in range(3)]
-        self.assertEqual({"tarde"}, webs_desfasadas(canales))
+        self.assertEqual({"tarde": 0}, webs_desfasadas(canales))
         # Donde solo está ella, mejor sin guía.
         self.assertIsNone(elegir([("tarde", parrilla())], {"tarde"}))
+
+    def test_corrige_el_huso_mal_puesto(self):
+        canales = [[("a", parrilla(prefijo="C%d" % i)), ("b", parrilla(prefijo="C%d" % i)),
+                    ("doha", parrilla(2 * H, "C%d" % i))] for i in range(3)]
+        mal = webs_desfasadas(canales)
+        self.assertEqual({"doha": -2 * H}, mal)
+        e = elegir(corregir([("doha", parrilla(2 * H, "Sola"))], mal))
+        self.assertEqual(parrilla(prefijo="Sola"), e[1])
 
     def test_sin_candidatas(self):
         self.assertIsNone(elegir([]))

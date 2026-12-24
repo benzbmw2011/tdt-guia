@@ -47,7 +47,7 @@ Cada canal se busca en varias: iptv-epg.org, epgshare01, [dobleM](https://github
 (España) y los extractores. Dos webs «coinciden» si dan los mismos títulos a la misma hora, o casi todas las
 horas de inicio cuando están en otro idioma. Gana la que confirman más webs. Si una web va un día o una o dos
 horas corrida en la mayoría de sus canales, no se usa donde nadie la confirma: mejor sin guía que con la de
-otro día. El 24/12/2026 iban con un día de retraso iptv-epg.org en Rumanía y epgshare01 en parte de España.
+otro día. Si el error es de horas y siempre el mismo (huso mal puesto, como la de beIN, 2 h tarde), se corrige. El 24/12/2026 iban con un día de retraso iptv-epg.org en Rumanía y epgshare01 en parte de España.
 La programación idéntica en cuatro o más canales españoles es relleno y se descarta.
 
 ## Prompt de contexto
