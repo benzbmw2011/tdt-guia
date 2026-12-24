@@ -19,7 +19,11 @@ def main():
     tabla = json.load(open("canales.json", encoding="utf-8"))
     fuentes = json.load(open("fuentes.json", encoding="utf-8"))
     alias = json.load(open("alias.json", encoding="utf-8"))
-    pend = sorted({i for i in tabla.values() if i not in fuentes and i not in alias})
+    cotejo = json.load(open("candidatos.json", encoding="utf-8"))
+    # Los que ya tienen dos guías que comparar no necesitan extractor; con una, el extractor
+    # sirve de testigo.
+    pend = sorted({i for i in tabla.values()
+                   if len(fuentes.get(i, [])) + (i in alias) + len(cotejo.get(i, [])) < 2})
     req = urllib.request.Request("https://iptv-org.github.io/api/guides.json",
                                  headers={"User-Agent": "tdt-guia"})
     guias = json.load(urllib.request.urlopen(req, timeout=120))

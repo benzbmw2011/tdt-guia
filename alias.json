@@ -110,5 +110,49 @@
  "beINSportsXtra9.qa": [
   "share:BEIN1",
   "beIN_SPORTS_XTRA_Digital_09_Bein.com_EN.bein"
+ ],
+ "DigiSport1.ro": [
+  "share:RO1",
+  "Digi.Sport.1.ro"
+ ],
+ "DigiSport2.ro": [
+  "share:RO1",
+  "Digi.Sport.2.ro"
+ ],
+ "DigiSport3.ro": [
+  "share:RO1",
+  "Digi.Sport.3.ro"
+ ],
+ "DigiSport4.ro": [
+  "share:RO1",
+  "Digi.Sport.4.ro"
+ ],
+ "PrimaSport1.ro": [
+  "share:RO1",
+  "Prima.Sport.1.ro"
+ ],
+ "PrimaSport2.ro": [
+  "share:RO1",
+  "Prima.Sport.2.ro"
+ ],
+ "PrimaSport3.ro": [
+  "share:RO1",
+  "Prima.Sport.3.ro"
+ ],
+ "PrimaSport4.ro": [
+  "share:RO1",
+  "Prima.Sport.4.ro"
+ ],
+ "PrimaSport5.ro": [
+  "share:RO1",
+  "Prima.Sport.5.ro"
+ ],
+ "ProArena.ro": [
+  "share:RO1",
+  "Pro.Arena.ro"
+ ],
+ "SportExtra.ro": [
+  "share:RO1",
+  "Sport.Extra.ro"
  ]
 }

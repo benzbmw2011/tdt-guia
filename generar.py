@@ -1,22 +1,31 @@
 #!/usr/bin/env python3
-"""Genera guia.json: programación de los canales de canales.json (nombre -> id de iptv-org).
+"""Genera guia.json: programación de los canales de canales.json (nombre -> id).
 
-Descarga las guías por país de iptv-epg.org (XMLTV comprimido), se queda solo con los canales
-pedidos y con las próximas HORAS horas, y escribe un JSON pequeño:
+Baja las guías de varias webs (XMLTV comprimido), se queda con los canales pedidos y las próximas
+HORAS horas, compara lo que dice cada web del mismo canal (cotejo.py) y publica la que coincide
+con las demás:
   {"generado": <epoch ms>, "canales": {"Nombre": [[inicio_ms, fin_ms, "Título"], ...]}}
+En calidad.json queda, por canal, la web elegida y si otra la confirma.
 """
 import gzip
 import json
+import os
 import sys
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+
+from cotejo import elegir, webs_desfasadas
 
 HORAS = 72
 BASE = "https://iptv-epg.org/files/epg-{}.xml.gz"
 # En alias.json, «share:XX» en vez de país toma la guía XX de epgshare01.
 BASE_SHARE = "https://epgshare01.online/epgshare01/epg_ripper_{}.xml.gz"
+
+
+DOBLEM = "https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv.xml.gz"
 
 
 def hora(s):
@@ -25,6 +34,8 @@ def hora(s):
 
 
 def url_guia(cc):
+    if cc == "dobleM":
+        return DOBLEM
     return BASE_SHARE.format(cc[6:]) if cc.startswith("share:") else BASE.format(cc)
 
 
@@ -33,95 +44,116 @@ def descargar(cc):
     return urllib.request.urlopen(req, timeout=300)
 
 
-def elegir(por_orden):
-    """De las webs que han dado guía para un canal, la primera por orden de preferencia."""
-    return list(por_orden[min(por_orden)]) if por_orden else []
+# iptv-epg.org pone a los canales españoles que no conoce una misma programación de relleno.
+CON_RELLENO = {"es"}
+
+
+def de_relleno(por_canal):
+    """Canales cuya programación es exactamente la misma que la de otros tres o más."""
+    veces = {}
+    for cid, progs in por_canal.items():
+        veces.setdefault(tuple((p[0], p[2]) for p in progs), []).append(cid)
+    return {c for cids in veces.values() if len(cids) >= 4 for c in cids}
+
+
+def leer(f, quiero, ahora, hasta, todos=False):
+    """{id: [[inicio, fin, título]]} de un XMLTV. Los ids pueden llevar «@feed» detrás."""
+    salida = {}
+    for _, e in ET.iterparse(f):
+        if e.tag not in ("programme", "channel"):
+            continue
+        cid = e.get("channel", "")
+        if cid not in quiero:
+            cid = cid.split("@")[0]
+        if e.tag == "programme" and (todos or cid in quiero):
+            try:
+                ini, fin = hora(e.get("start")), hora(e.get("stop"))
+            except Exception:
+                e.clear()
+                continue
+            if fin > ahora and ini < hasta:
+                salida.setdefault(cid, []).append([ini, fin, (e.findtext("title") or "").strip()])
+        e.clear()
+    return salida
+
+
+def bajar(web, quiero, ahora, hasta):
+    """Los programas de «quiero» en una web; vacío si falla."""
+    try:
+        with descargar(web) as r, gzip.GzipFile(fileobj=r) as f:
+            todo = leer(f, quiero, ahora, hasta, web in CON_RELLENO)
+    except Exception as e:
+        print(web, "sin guía:", e, file=sys.stderr)
+        return {}
+    relleno = de_relleno(todo) if web in CON_RELLENO else ()
+    return {c: p for c, p in todo.items() if c in quiero and c not in relleno}
+
+
+def ordenar(progs):
+    """Por hora y sin repetidos (varios feeds del mismo canal)."""
+    progs = sorted(progs)
+    return [p for i, p in enumerate(progs) if i == 0 or p[:2] != progs[i - 1][:2]]
+
+
+def candidatos_de(cid, fuentes, alias, cotejo):
+    """[(web, id en ella)] de un canal, sin repetir: fuentes.json, alias.json y candidatos.json."""
+    pares = [(cc, cid) for cc in fuentes.get(cid, [])]
+    if cid in alias:
+        pares.append(tuple(alias[cid]))
+    return list(dict.fromkeys(pares + [tuple(p) for p in cotejo.get(cid, [])]))
 
 
 def main():
-    tabla = json.load(open("canales.json", encoding="utf-8"))
-    por_id = {}
-    for nombre, cid in tabla.items():
-        por_id.setdefault(cid, []).append(nombre)
-    # fuentes.json: id de iptv-org -> países cuya guía alojada lo contiene.
-    fuentes = json.load(open("fuentes.json", encoding="utf-8"))
-    # alias.json: id propio -> [país, id en la guía] cuando iptv-epg.org lo llama de otra forma.
-    alias = json.load(open("alias.json", encoding="utf-8"))
-    buscar = {}  # país -> {id en la guía: id propio}
-    for cid in por_id:
-        for cc in fuentes.get(cid, []):
-            buscar.setdefault(cc, {})[cid] = cid
-        if cid in alias:
-            cc, otro = alias[cid]
-            buscar.setdefault(cc, {})[otro] = cid
-    paises = sorted(buscar)
+    def cargar(f):
+        return json.load(open(f, encoding="utf-8"))
+    tabla, cotejo = cargar("canales.json"), cargar("candidatos.json")
+    fuentes, alias = cargar("fuentes.json"), cargar("alias.json")
+    pares = {cid: candidatos_de(cid, fuentes, alias, cotejo) for cid in tabla.values()}
+    buscar = {}  # web -> ids que se le piden
+    for lista in pares.values():
+        for web, otro in lista:
+            buscar.setdefault(web, set()).add(otro)
     ahora = int(time.time() * 1000)
     hasta = ahora + HORAS * 3600 * 1000
-    salida = {}
-    for cc in paises:
-        # Los ids de la guía pueden llevar "@feed" detrás ("ESPN.us@East").
-        quiero = buscar[cc]
-        try:
-            r = descargar(cc)
-        except Exception as e:  # país sin guía: se salta
-            print(cc, "sin guía:", e, file=sys.stderr)
-            continue
-        n = 0
-        try:
-            with gzip.GzipFile(fileobj=r) as f:
-                for _, e in ET.iterparse(f):
-                    if e.tag != "programme":
-                        if e.tag == "channel":
-                            e.clear()
-                        continue
-                    cid = e.get("channel", "").split("@")[0]
-                    if cid in quiero:
-                        try:
-                            ini, fin = hora(e.get("start")), hora(e.get("stop"))
-                        except Exception:
-                            e.clear()
-                            continue
-                        if fin > ahora and ini < hasta:
-                            t = e.findtext("title") or ""
-                            for nombre in por_id[quiero[cid]]:
-                                salida.setdefault(nombre, []).append([ini, fin, t.strip()])
-                            n += 1
-                    e.clear()
-        except Exception as e:  # guía cortada o mal formada: se queda con lo leído
-            print(cc, "incompleta:", e, file=sys.stderr)
-        print(cc, n, "programas", file=sys.stderr)
-    # Resultado de los extractores por web (grab.xml), si existe: ids exactos de iptv-org.
-    import os
+    with ThreadPoolExecutor(4) as hilos:
+        bajadas = dict(zip(buscar, hilos.map(lambda w: bajar(w, buscar[w], ahora, hasta), buscar)))
+    # Los extractores por web (grab.xml): «id@orden», una web por orden.
+    grab = {}
     if os.path.exists("grab.xml"):
-        webs = {}  # id propio -> {orden de la web: [(ini, fin, título)]}
-        for _, e in ET.iterparse("grab.xml"):
-            if e.tag != "programme":
-                continue
-            cid, _, orden = e.get("channel", "").partition("@")
-            if cid in por_id:
-                try:
-                    ini, fin = hora(e.get("start")), hora(e.get("stop"))
-                except Exception:
-                    e.clear()
-                    continue
-                if fin > ahora and ini < hasta:
-                    t = (e.findtext("title") or "").strip()
-                    webs.setdefault(cid, {}).setdefault(orden, []).append([ini, fin, t])
-            e.clear()
-        n = 0
-        for cid, por_orden in webs.items():
-            progs = elegir(por_orden)
-            n += len(progs)
-            for nombre in por_id[cid]:
-                salida.setdefault(nombre, []).extend(progs)
-        print("grab.xml", n, "programas", file=sys.stderr)
-    for v in salida.values():
-        v.sort()
-        # quita duplicados exactos (varios feeds del mismo canal)
-        v[:] = [p for i, p in enumerate(v) if i == 0 or p[:2] != v[i - 1][:2]]
-    json.dump({"generado": ahora, "canales": salida}, open("guia.json", "w", encoding="utf-8"),
-              ensure_ascii=False, separators=(",", ":"))
-    print(len(salida), "de", len(tabla), "canales con guía", file=sys.stderr)
+        quiero = {"%s@%d" % (c, n) for c in pares for n in range(1, 10)}
+        try:
+            grab = leer("grab.xml", quiero, ahora, hasta)
+        except Exception as e:
+            print("grab.xml incompleta:", e, file=sys.stderr)
+    canales = {}
+    for cid, lista in pares.items():
+        c = [(web, ordenar(bajadas[web][otro])) for web, otro in lista if bajadas[web].get(otro)]
+        c += [("grab%d" % n, ordenar(grab["%s@%d" % (cid, n)])) for n in range(1, 10)
+              if grab.get("%s@%d" % (cid, n))]
+        if c:
+            canales[cid] = c
+    desfasadas = webs_desfasadas(canales.values())
+    print("webs con la hora o el día cambiados:", sorted(desfasadas), file=sys.stderr)
+    elegidas = {cid: elegir(c, desfasadas) for cid, c in canales.items()}
+    salida, calidad = {}, {}
+    for nombre, cid in tabla.items():
+        e = elegidas.get(cid)
+        if e:
+            salida[nombre] = e[1]
+            calidad[nombre] = [e[2], e[0], len({w for w, _ in canales[cid]})]
+    # apodos.json: cómo llaman SportzX y AK47Sports a un canal de la tabla. Solo lo usan las
+    # versiones de la app anteriores a la 5.05, así que con lo más cercano basta.
+    for apodo, nombre in cargar("apodos.json").items():
+        if nombre in salida:
+            salida[apodo] = [p for p in salida[nombre] if p[0] < ahora + 24 * 3600 * 1000]
+    with open("guia.json", "w", encoding="utf-8") as f:
+        json.dump({"generado": ahora, "canales": salida}, f, ensure_ascii=False, separators=(",", ":"))
+    with open("calidad.json", "w", encoding="utf-8", newline="\n") as f:
+        f.write("{\n" + ",\n".join(" %s: %s" % (json.dumps(k, ensure_ascii=False), json.dumps(v))
+                                  for k, v in sorted(calidad.items())) + "\n}\n")
+    estados = [v[0] for v in calidad.values()]
+    print(len(calidad), "de", len(tabla), "canales con guía;",
+          {e: estados.count(e) for e in sorted(set(estados))}, file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,10 @@ Es pública a propósito para que la app la lea sin claves. No contiene código 
 ## Qué hace
 - `canales.json`: nombre del canal en la app → id del canal en [iptv-org](https://github.com/iptv-org/database) (el id lleva el país: `ESPN.us`, `Sport1.de`…).
 - `fuentes.json`: id → países cuya guía alojada en iptv-epg.org lo contiene.
-- `generar.py`: descarga esas guías (XMLTV comprimido), se queda con los canales de la tabla y las próximas 48 h, y escribe `guia.json`.
+- `candidatos.json`: id → webs donde está ese canal y cómo lo llama cada una, para poder compararlas.
+- `apodos.json`: otros nombres con los que las listas de la app llaman a un canal de la tabla.
+- `generar.py`: baja todas esas guías (XMLTV comprimido), compara lo que dice cada web del mismo canal (`cotejo.py`), se queda con las próximas 72 h de la que coincide con las demás y escribe `guia.json`.
+- `calidad.json`: por canal, `[estado, web elegida, webs comparadas]`. Estado: `coincide` (otra web la confirma), `sola` (no hay con qué comparar) o `discrepan`.
 - `guia.json`: `{"generado": ms, "canales": {"Nombre (País)": [[inicio_ms, fin_ms, "Título"], ...]}}`.
 - Una acción de GitHub lo regenera tres veces al día.
 
@@ -28,28 +31,36 @@ Solo aparecen cuando se conocen: `escudo_local` y `escudo_visitante` (imagen htt
 `sin_hora` (`true` si la hora de inicio aún no está confirmada).
 
 ## Cobertura
-Tienen guía unos 150 de 164 canales: la mayoría desde las guías alojadas de iptv-epg.org, algunos desde
-[epgshare01](https://epgshare01.online) (en `alias.json` como `share:XX`) y el resto con los extractores por
-web de [iptv-org/epg](https://github.com/iptv-org/epg), que la acción clona y ejecuta en el servidor de GitHub
-(`preparar.py` crea `channels.xml`, un sitio por canal). Algunas webs fallan a ratos (404, 429, SSL), así que
-el número puede variar entre ejecuciones.
+Tienen guía unos 270 de 313 canales: de guías alojadas o de los extractores por web de
+[iptv-org/epg](https://github.com/iptv-org/epg), que la acción clona y ejecuta en el servidor de GitHub
+(`preparar.py` crea `channels.xml`). Algunas webs fallan a ratos, así que el número puede variar.
 
 Sin guía porque no se ha encontrado ninguna (20/12/2026): Alkass Nine, Ten y SHOOF 1-3 (la web de Alkass solo
 publica del 1 al 8), Lacrosse TV, Ovacion TV y beIN Sports Xtra 3-9 (solo existe un bloque de relleno
 repetido, sin programas).
 
-Si iptv-epg.org llama a un canal de otra forma, va en `alias.json`. Para el resto, `preparar.py` pide
-hasta tres webs por canal y `generar.py` se queda con la primera que dé programas.
+Si iptv-epg.org llama a un canal de otra forma, va en `alias.json`. `preparar.py` pide hasta tres webs por
+canal para los que tienen menos de dos guías alojadas; también entran en el cotejo.
+
+## Cotejo entre webs
+Cada canal se busca en varias: iptv-epg.org, epgshare01, [dobleM](https://github.com/davidmuma/EPG_dobleM)
+(España) y los extractores. Dos webs «coinciden» si dan los mismos títulos a la misma hora, o casi todas las
+horas de inicio cuando están en otro idioma. Gana la que confirman más webs. Si una web va un día o una o dos
+horas corrida en la mayoría de sus canales, no se usa donde nadie la confirma: mejor sin guía que con la de
+otro día. El 24/12/2026 iban con un día de retraso iptv-epg.org en Rumanía y epgshare01 en parte de España.
+La programación idéntica en cuatro o más canales españoles es relleno y se descarta.
 
 ## Prompt de contexto
-Repositorio público con la guía de programación de ~160 canales de deporte internacionales de la
-app Android TDT Directo (repositorio privado aparte). `generar.py` (Python estándar, sin
-dependencias) construye `guia.json` desde las guías por país de iptv-epg.org usando la tabla
-`canales.json` (nombre en la app → id iptv-org) y `fuentes.json` (id → países). Estado: unos 150
-canales de 164 con guía; `partidos.json` con canales, escudos, estadio y aviso de hora sin confirmar. `preparar.py` + iptv-org/epg (en la acción) completan lo que no está en iptv-epg.org. Para añadir un canal: una línea en `canales.json` y, si su
-id aparece en alguna guía de iptv-epg.org, su país en `fuentes.json`.
+Repositorio público con la guía de programación de ~310 canales, sobre todo de deporte, de la app Android
+TDT Directo (repositorio privado aparte). Python estándar, sin dependencias. `generar.py` baja varias webs de
+guías, `cotejo.py` las compara canal a canal y se publica la que coincide con las demás en `guia.json`;
+`calidad.json` dice cuánto fiarse de cada una. `partidos.py` cruza la guía con los partidos. Versión 1.7: unos
+270 canales con guía, unos 180 confirmados por dos o más webs. Pendiente: segunda fuente para SuperSport
+(Sudáfrica) y Alkass. Para añadir un canal: nombre e id en `canales.json` y dónde está en `candidatos.json`
+(`share:XX` = epgshare01, `xx` = iptv-epg.org, `dobleM`). Pruebas: `python -m unittest discover -s tests`.
 
 ## Versiones
+- 1.7 (24/12/2026): cada canal se compara entre varias webs y se publica la que coincide; se corrige el día de retraso de los canales rumanos; fuera la programación de relleno; ~140 canales más; los partidos encuentran canal aunque la guía escriba el equipo de otra forma.
 - 1.6 (20/12/2026): guía (texto genérico de la emisora) para beIN Sports Xtra 3 a 9.
 - 1.5 (20/12/2026): guía para Alkass Eight, beIN Sports English 1, Claro Sports, Eurovision Sport, Fox Sports News, Pickleball Now y Sky Racing 1; escudos, estadio y `sin_hora` en `partidos.json`.
 - 1.4 (20/12/2026): guía de DAZN y Movistar Plus+ (iptv-epg.org, España), que entra en el cruce con los partidos.

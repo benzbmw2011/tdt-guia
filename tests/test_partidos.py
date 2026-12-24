@@ -81,10 +81,9 @@ class TestDirectoDesplazado(unittest.TestCase):
                    ("Movistar", "España", [(k + 24 * h, k + 26 * h, "Barcelona - Real Sociedad")])]
         partido = {"local": "Barcelona", "visitante": "Real Sociedad", "inicio_ms": k}
         r = P.canales_de(partido, alias, fuentes)
-        # Rumanía: la guía desplaza un día (se corrige la hora); una repetición a otra hora no vale;
-        # fuera de Rumanía un programa un día después no es el partido.
-        self.assertEqual([c["canal"] for c in r], ["Digi Sport 1", "Prima Sport 1"])
-        self.assertEqual(r[1]["inicio_ms"], k)
+        # Un «LIVE» a menos de 30 h vale; sin esa marca, un programa del día siguiente es una repetición
+        # (también en Rumanía desde que su guía sale de epgshare01, que no va un día tarde).
+        self.assertEqual([c["canal"] for c in r], ["Digi Sport 1"])
 
 
 class TestProximos(unittest.TestCase):

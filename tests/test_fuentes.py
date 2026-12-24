@@ -25,9 +25,14 @@ class Fuentes(unittest.TestCase):
             partidos.descargar = real
         self.assertEqual(["202612", "202701"], pedidas)
 
-    def test_elige_la_primera_web_que_da_programas(self):
-        self.assertEqual([[3, 4, "b"]], generar.elegir({"3": [[5, 6, "c"]], "2": [[3, 4, "b"]]}))
-        self.assertEqual([], generar.elegir({}))
+    def test_junta_las_webs_de_un_canal_sin_repetir(self):
+        self.assertEqual([("es", "A.es"), ("dobleM", "A HD"), ("share:ES1", "A")],
+                         generar.candidatos_de("A.es", {"A.es": ["es"]}, {"A.es": ["dobleM", "A HD"]},
+                                               {"A.es": [["es", "A.es"], ["share:ES1", "A"]]}))
+
+    def test_con_poco_que_comparar_vale_la_primera_web(self):
+        e = generar.elegir([("grab1", [[3, 4, "b"]]), ("grab2", [[3, 4, "c"]])])
+        self.assertEqual(("grab1", "sola"), (e[0], e[2]))
 
 
 if __name__ == "__main__":

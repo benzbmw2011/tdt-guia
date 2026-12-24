@@ -1,3 +1,4 @@
 epg-tool/
 channels.xml
 grab.xml
+__pycache__/

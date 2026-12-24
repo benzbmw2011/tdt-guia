@@ -30,14 +30,15 @@ jobs:
           npm ci --silent
           cp ../channels.xml channels.xml
           npm run grab --- --channels=channels.xml --output=../grab.xml --days=2 --maxConnections=10 --timeout=20000 --delay=200 || true
-      - run: python generar.py
+      - name: Juntar y cotejar las guías
+        run: python -m unittest discover -s tests && python generar.py
       - name: Partidos destacados
-        run: python -m unittest discover -s tests && python partidos.py
+        run: python partidos.py
       - name: Subir cambios
         run: |
           git config user.name "tdt-guia"
           git config user.email "tdt-guia@users.noreply.github.com"
-          git add guia.json partidos.json
+          git add guia.json calidad.json partidos.json
           git diff --cached --quiet || git commit -m "Guía actualizada"
           git pull --rebase
           git push

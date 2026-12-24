@@ -51,13 +51,29 @@ def solapa(ini, fin, inicio_partido):
 PREFIJOS = {"fc", "cf", "cd", "ca", "rcd", "sd", "ud", "afc", "sc", "rc", "ssc"}
 
 
+# Lo que las guías se comen del nombre: «Leeds United» sale como «Leeds».
+APELLIDOS = {"united", "city", "town", "hotspur", "albion", "hove", "wanderers", "rovers", "county", "athletic"}
+# Sin apellido no se sabe cuál de los dos es.
+AMBIGUOS = {"manchester", "sheffield", "bristol", "dundee", "madrid", "real", "club"}
+
+
+def corto(palabras):
+    """El nombre sin apellidos («Brighton & Hove Albion» -> «brighton»), o None si no vale."""
+    r = [p for p in palabras if p not in APELLIDOS]
+    return " ".join(r) if r and len(r) < len(palabras) and not set(r) <= AMBIGUOS else None
+
+
 def alias_de(nombre, extra=()):
     """Formas de escribir un equipo: las del config, su nombre de ESPN y ese nombre sin FC/CD/CA…"""
     base = normalizar(nombre)
     palabras = [p for p in base.split() if p not in PREFIJOS]
     res = {base, " ".join(palabras)} | {normalizar(x) for x in extra}
     res |= {a.replace("united", "utd") for a in res if "united" in a}  # «Manchester Utd»
-    return sorted(a for a in res if len(a) >= 4)
+    if corto(palabras):
+        res.add(corto(palabras))
+    # Los puestos a mano valen aunque sean cortos («PSG»).
+    a_mano = {normalizar(x) for x in extra}
+    return sorted(a for a in res if len(a) >= 4 or a in a_mano)
 
 
 PAIS_POR_DOMINIO = {"ro": "Rumanía"}
@@ -83,8 +99,10 @@ def fuentes_guia():
     try:
         g = json.load(open("guia.json", encoding="utf-8"))["canales"]
         ids = json.load(open("canales.json", encoding="utf-8"))
-        for nombre, progs in g.items():
-            salida.append((nombre, pais_de(nombre, ids), [tuple(p) for p in progs]))
+        for nombre in ids:  # Los apodos de guia.json repiten canales de la tabla.
+            progs = g.get(nombre)
+            if progs:
+                salida.append((nombre, pais_de(nombre, ids), [tuple(p) for p in progs]))
     except Exception as e:
         print("guia.json:", e, file=sys.stderr)
     try:
@@ -193,24 +211,19 @@ DIA_MS = 24 * 3600000
 
 
 def canales_de(partido, alias, fuentes):
-    """Canales que emiten el partido. La guía rumana pone los programas un día después de su fecha real:
-    en esos canales también se acepta el programa un día antes, y se guarda con su hora corregida."""
+    """Canales que emiten el partido."""
     a, b = alias[partido["local"]], alias[partido["visitante"]]
     ini_p = partido["inicio_ms"]
     mejores = {}
     for canal, pais, progs in fuentes:
-        desfases = (0, DIA_MS) if pais == "Rumanía" else (0,)
         for ini, fin, t in progs:
             if not coincide(t, a, b):
                 continue
-            # primero coincidencia estricta (con y sin desfase de un día); si no, un «LIVE» cercano
-            cand = [(ini - d, fin - d) for d in desfases if solapa(ini - d, fin - d, ini_p)]
-            if not cand and en_directo_cerca(ini, ini_p, t):
-                cand = [(ini, fin)]
-            for i, f in cand[:1]:
-                dist = abs(i - ini_p)
+            # primero coincidencia estricta; si no, un «LIVE» cercano
+            if solapa(ini, fin, ini_p) or en_directo_cerca(ini, ini_p, t):
+                dist = abs(ini - ini_p)
                 if canal not in mejores or dist < mejores[canal][0]:
-                    mejores[canal] = (dist, {"canal": canal, "pais": pais, "inicio_ms": i, "titulo": t})
+                    mejores[canal] = (dist, {"canal": canal, "pais": pais, "inicio_ms": ini, "titulo": t})
     res = [v[1] for v in mejores.values()]
     res.sort(key=lambda c: (c["pais"] != "España", c["pais"], c["canal"]))
     return res

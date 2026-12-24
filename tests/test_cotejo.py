@@ -1,0 +1,53 @@
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from cotejo import DIA, corrida, elegir, webs_desfasadas
+
+H = 3600 * 1000
+
+
+def parrilla(corrido=0, prefijo="Programa", n=24, desde=0):
+    """Programas de duración desigual: ninguna hora se repite al día siguiente."""
+    t, r = desde, []
+    for i in range(n):
+        fin = t + (40 + i * 7 % 50) * 60000
+        r.append([t + corrido, fin + corrido, "%s %d" % (prefijo, 100 + i)])
+        t = fin
+    return r
+
+
+class Cotejo(unittest.TestCase):
+    def test_gana_la_que_confirma_otra(self):
+        e = elegir([("a", parrilla(prefijo="Otra", desde=11 * 60000)), ("b", parrilla()), ("c", parrilla())])
+        self.assertEqual(("b", "coincide"), (e[0], e[2]))
+
+    def test_descarta_la_que_va_una_hora_corrida(self):
+        self.assertTrue(corrida(parrilla(), parrilla(H)))
+        e = elegir([("a", parrilla(H)), ("b", parrilla()), ("c", parrilla())])
+        self.assertEqual("b", e[0])
+
+    def test_dos_feeds_de_la_misma_web_no_se_confirman(self):
+        self.assertEqual("sola", elegir([("a", parrilla()), ("a", parrilla())])[2])
+
+    def test_si_dos_se_contradicen_lo_dice(self):
+        self.assertEqual("discrepan", elegir([("a", parrilla()), ("b", parrilla(prefijo="Otra", desde=11 * 60000))])[2])
+
+    def test_en_otro_idioma_valen_las_horas(self):
+        self.assertEqual("coincide", elegir([("a", parrilla()), ("b", [[p[0], p[1], "Emisiune"] for p in parrilla()])])[2])
+
+    def test_web_con_un_dia_de_retraso(self):
+        largo = dict(n=80)
+        canales = [[("a", parrilla(prefijo="C%d" % i, **largo)), ("b", parrilla(prefijo="C%d" % i, **largo)),
+                    ("tarde", parrilla(DIA, "C%d" % i, **largo))] for i in range(3)]
+        self.assertEqual({"tarde"}, webs_desfasadas(canales))
+        # Donde solo está ella, mejor sin guía.
+        self.assertIsNone(elegir([("tarde", parrilla())], {"tarde"}))
+
+    def test_sin_candidatas(self):
+        self.assertIsNone(elegir([]))
+
+
+if __name__ == "__main__":
+    unittest.main()
