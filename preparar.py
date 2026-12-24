@@ -13,6 +13,17 @@ PREFERIDOS = ["beinsports.com", "bein.com", "tvtv.us", "gatotv.com", "programme-
 
 
 WEBS = 3
+# Un mismo id tiene señales distintas según el país («beIN Sports 1» de Catar, Francia, Australia…).
+SENAL = {"qa": "MENA"}
+
+
+def misma_senal(guias, cid):
+    """Solo las webs de una señal: la de SENAL o, si no hay, la de la primera web. Mezclarlas
+    haría que dos webs de otro país se confirmaran entre sí."""
+    senal = SENAL.get(cid.rsplit(".", 1)[-1])
+    if senal not in [g.get("feed") for g in guias]:
+        senal = guias[0].get("feed")
+    return [g for g in guias if g.get("feed") == senal]
 
 
 def main():
@@ -39,7 +50,7 @@ def main():
             continue
         c.sort(key=lambda g: PREFERIDOS.index(g["site"]) if g["site"] in PREFERIDOS else 99)
         sitios = []
-        for g in c:
+        for g in misma_senal(c, cid):
             if g["site"] not in [x["site"] for x in sitios]:
                 sitios.append(g)
         # "@1", "@2"…: generar.py se queda con la primera web que haya dado programas.

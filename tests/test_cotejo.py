@@ -5,6 +5,8 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from cotejo import DIA, corregir, corrida, elegir, webs_desfasadas
 
+from preparar import misma_senal
+
 H = 3600 * 1000
 
 
@@ -52,6 +54,12 @@ class Cotejo(unittest.TestCase):
         self.assertEqual({"doha": -2 * H}, mal)
         e = elegir(corregir([("doha", parrilla(2 * H, "Sola"))], mal))
         self.assertEqual(parrilla(prefijo="Sola"), e[1])
+
+    def test_solo_compara_webs_de_la_misma_senal(self):
+        w = [{"site": "a", "feed": "Australia"}, {"site": "b", "feed": "France"},
+             {"site": "c", "feed": "MENA"}, {"site": "d", "feed": "France"}]
+        self.assertEqual(["c"], [g["site"] for g in misma_senal(w, "beINSports1.qa")])
+        self.assertEqual(["a"], [g["site"] for g in misma_senal(w, "beINSports1.xx")])
 
     def test_sin_candidatas(self):
         self.assertIsNone(elegir([]))
